@@ -42,10 +42,10 @@ enum NtfsFilesystemEngine {
     static let indexBlockBytes = 4096
 
     static func inspect(io: RandomAccessDiskIO) throws -> NtfsInspectionInfo? {
-        guard io.totalSizeBytes >= 4096 else { return nil }
-        let boot = try io.readBytes(offset: 0, length: 512)
-
-        guard isValidBootSector(boot) else { return nil }
+        guard io.totalSizeBytes >= 4096,
+              let boot = try readValidBoot(io: io) else {
+            return nil
+        }
 
         let bps = boot.readU16LE(at: 0x0B) ?? 512
         let spc = boot.readU8(at: 0x0D) ?? 8
@@ -285,11 +285,10 @@ enum NtfsFilesystemEngine {
     }
 
     static func listDirectory(io: RandomAccessDiskIO, mftRecord: UInt64 = 5) throws -> [PreviewFileEntry] {
-        guard let info = try inspect(io: io) else {
+        guard let info = try inspect(io: io),
+              let boot = try readValidBoot(io: io) else {
             throw NtfsEngineError.notNtfsFilesystem
         }
-
-        let boot = try io.readBytes(offset: 0, length: 512)
         let mftLcn = boot.readU64LE(at: 0x30) ?? 4
         let mftBase = mftLcn * UInt64(info.clusterSize)
 
@@ -297,7 +296,8 @@ enum NtfsFilesystemEngine {
             io: io,
             mftBase: mftBase,
             recordSize: Int(info.mftRecordSize),
-            index: mftRecord
+            index: mftRecord,
+            clusterSize: UInt64(info.clusterSize)
         )
 
         var entries: [PreviewFileEntry] = []
@@ -335,11 +335,10 @@ enum NtfsFilesystemEngine {
     }
 
     static func readFile(io: RandomAccessDiskIO, mftRecord: UInt64, maxBytes: Int = 16 * 1024 * 1024) throws -> Data {
-        guard let info = try inspect(io: io) else {
+        guard let info = try inspect(io: io),
+              let boot = try readValidBoot(io: io) else {
             throw NtfsEngineError.notNtfsFilesystem
         }
-
-        let boot = try io.readBytes(offset: 0, length: 512)
         let mftLcn = boot.readU64LE(at: 0x30) ?? 4
         let mftBase = mftLcn * UInt64(info.clusterSize)
 
@@ -347,7 +346,8 @@ enum NtfsFilesystemEngine {
             io: io,
             mftBase: mftBase,
             recordSize: Int(info.mftRecordSize),
-            index: mftRecord
+            index: mftRecord,
+            clusterSize: UInt64(info.clusterSize)
         )
 
         if let resident = findAttribute(in: rec, type: 0x80) {
@@ -372,6 +372,86 @@ enum NtfsFilesystemEngine {
         return out
     }
 
+    static func exportFile(io: RandomAccessDiskIO, mftRecord: UInt64, toFilePath: String) throws {
+        guard let info = try inspect(io: io),
+              let boot = try readValidBoot(io: io) else {
+            throw NtfsEngineError.notNtfsFilesystem
+        }
+        let mftLcn = boot.readU64LE(at: 0x30) ?? 4
+        let mftBase = mftLcn * UInt64(info.clusterSize)
+
+        let rec = try readMftRecord(
+            io: io,
+            mftBase: mftBase,
+            recordSize: Int(info.mftRecordSize),
+            index: mftRecord,
+            clusterSize: UInt64(info.clusterSize)
+        )
+
+        if let resident = findAttribute(in: rec, type: 0x80) {
+            try PrivilegedHelperService.writeFileInPlace(path: toFilePath, data: resident)
+            return
+        }
+
+        guard let (runs, realSize) = findNonResidentData(in: rec, type: 0x80) else {
+            try PrivilegedHelperService.writeFileInPlace(path: toFilePath, data: Data())
+            return
+        }
+
+        let fd = Darwin.open(toFilePath, O_WRONLY | O_CREAT | O_TRUNC, 0o644)
+        guard fd >= 0 else {
+            throw DiskIOError.openFailed(path: toFilePath, code: errno)
+        }
+        defer { Darwin.close(fd) }
+
+        let cSize = UInt64(info.clusterSize)
+        let chunkLimit: UInt64 = 4 * 1024 * 1024
+        var remaining = realSize
+
+        for run in runs {
+            if remaining == 0 { break }
+            var runOffset = run.lcn * cSize
+            var runBytesLeft = min(remaining, run.clusterCount * cSize)
+
+            while runBytesLeft > 0 {
+                let len = Int(min(chunkLimit, runBytesLeft))
+                let data = try io.readBytes(offset: runOffset, length: len)
+                try writeAll(fd: fd, data: data)
+                runOffset += UInt64(len)
+                runBytesLeft -= UInt64(len)
+                remaining -= UInt64(len)
+            }
+        }
+    }
+
+    private static func writeAll(fd: Int32, data: Data) throws {
+        var written = 0
+        while written < data.count {
+            let step = data.withUnsafeBytes { rawPtr -> Int in
+                guard let base = rawPtr.baseAddress else { return -1 }
+                return Darwin.write(fd, base.advanced(by: written), data.count - written)
+            }
+            if step < 0 {
+                let err = errno
+                if err == EINTR { continue }
+                throw DiskIOError.writeFailed(offset: UInt64(written), code: err)
+            }
+            written += step
+        }
+    }
+
+    private static func readValidBoot(io: RandomAccessDiskIO) throws -> Data? {
+        if let primary = try? io.readBytes(offset: 0, length: 512), isValidBootSector(primary) {
+            return primary
+        }
+        guard io.totalSizeBytes >= 1024 else { return nil }
+        let backupOff = io.totalSizeBytes - 512
+        if let backup = try? io.readBytes(offset: backupOff, length: 512), isValidBootSector(backup) {
+            return backup
+        }
+        return nil
+    }
+
     static func isValidBootSector(_ boot: Data) -> Bool {
         guard boot.count >= 512,
               boot.readAscii(at: 3, maxLength: 8) == oemSignature,
@@ -393,20 +473,45 @@ enum NtfsFilesystemEngine {
         io: RandomAccessDiskIO,
         mftBase: UInt64,
         recordSize: Int,
-        index: UInt64
+        index: UInt64,
+        clusterSize: UInt64 = 4096
     ) throws -> Data {
-        let off = mftBase + index * UInt64(recordSize)
-        guard off + UInt64(recordSize) <= io.totalSizeBytes else {
-            throw NtfsEngineError.invalidMftRecord(index)
+        let directOff = mftBase + index * UInt64(recordSize)
+        var targetOff = directOff
+
+        if index >= 16,
+           let mftSelf = try? readRawRecordAt(io: io, offset: mftBase, recordSize: recordSize),
+           let (runs, _) = findNonResidentData(in: mftSelf, type: 0x80),
+           let mappedOff = mapVirtualOffset(virtualOffset: index * UInt64(recordSize), runs: runs, clusterSize: clusterSize) {
+            targetOff = mappedOff
         }
 
-        var record = try io.readBytes(offset: off, length: recordSize)
+        guard let rec = try? readRawRecordAt(io: io, offset: targetOff, recordSize: recordSize) else {
+            throw NtfsEngineError.invalidMftRecord(index)
+        }
+        return rec
+    }
+
+    private static func readRawRecordAt(io: RandomAccessDiskIO, offset: UInt64, recordSize: Int) throws -> Data? {
+        guard offset + UInt64(recordSize) <= io.totalSizeBytes else { return nil }
+        var record = try io.readBytes(offset: offset, length: recordSize)
         guard record.readAscii(at: 0, maxLength: 4) == "FILE",
               applyUsaFixup(&record, sectorSize: 512) else {
-            throw NtfsEngineError.invalidMftRecord(index)
+            return nil
         }
-
         return record
+    }
+
+    private static func mapVirtualOffset(virtualOffset: UInt64, runs: [DataRun], clusterSize: UInt64) -> UInt64? {
+        var cursor: UInt64 = 0
+        for run in runs {
+            let runLen = run.clusterCount * clusterSize
+            if virtualOffset < cursor + runLen {
+                return run.lcn * clusterSize + (virtualOffset - cursor)
+            }
+            cursor += runLen
+        }
+        return nil
     }
 
     private static func applyUsaFixup(_ block: inout Data, sectorSize: Int) -> Bool {
@@ -461,7 +566,9 @@ enum NtfsFilesystemEngine {
             guard attrLen >= 16, off + attrLen <= record.count else { break }
 
             let nonResident = (record.readU8(at: off + 8) ?? 1) != 0
-            if attrType == targetType && !nonResident {
+            let nameLen = record.readU8(at: off + 9) ?? 0
+            let matchesName = (targetType != 0x80) || (nameLen == 0)
+            if attrType == targetType && !nonResident && matchesName {
                 let valLen = Int(record.readU32LE(at: off + 16) ?? 0)
                 let valOff = Int(record.readU16LE(at: off + 20) ?? 0)
                 guard off + valOff + valLen <= off + attrLen else { break }
@@ -493,7 +600,9 @@ enum NtfsFilesystemEngine {
             guard attrLen >= 24, off + attrLen <= record.count else { break }
 
             let nonResident = (record.readU8(at: off + 8) ?? 0) != 0
-            if attrType == targetType && nonResident {
+            let nameLen = record.readU8(at: off + 9) ?? 0
+            let matchesName = (targetType != 0x80) || (nameLen == 0)
+            if attrType == targetType && nonResident && matchesName {
                 let runOff = Int(record.readU16LE(at: off + 32) ?? 0)
                 let realSize = record.readU64LE(at: off + 48) ?? 0
                 let runSlice = Data(record[(off + runOff)..<(off + attrLen)])

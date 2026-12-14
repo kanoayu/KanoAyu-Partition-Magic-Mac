@@ -284,4 +284,119 @@ final class PartitionEngineTests: XCTestCase {
         let ntfsInfo = try NtfsFilesystemEngine.inspect(io: slice)
         XCTAssertEqual(ntfsInfo?.label, "BatchWin")
     }
+
+    func testDamagedPrimaryBootNtfsBrowseAndInspect() throws {
+        let (_, io) = try makeTempImage(sizeMiB: 48)
+        let partStart: UInt64 = 1024 * 1024
+        let partSize: UInt64 = 32 * 1024 * 1024
+        let slice = try SliceDiskIO(parent: io, baseOffset: partStart, sizeBytes: partSize)
+
+        try NtfsFilesystemEngine.formatNtfs(io: slice, label: "BackupBootOk")
+        // Wipe primary sector 0, leaving backup boot sector at partition end.
+        try slice.writeBytes(offset: 0, data: Data(count: 512))
+
+        let info = try NtfsFilesystemEngine.inspect(io: slice)
+        XCTAssertNotNil(info)
+        XCTAssertEqual(info?.label, "BackupBootOk")
+
+        let files = try NtfsFilesystemEngine.listDirectory(io: slice, mftRecord: 5)
+        XCTAssertEqual(files.count, 0)
+    }
+
+    func testCliRpcRecoveryScanListAndBackup() throws {
+        let (imgUrl, io) = try makeTempImage(sizeMiB: 64)
+        let pStart: UInt64 = 1024 * 1024
+        let pSize: UInt64 = 32 * 1024 * 1024
+        let rec = RawPartitionRecord(
+            typeGuid: GptGuid.linuxFilesystem,
+            partGuid: UUID().uuidString.uppercased(),
+            startLBA: pStart / 512,
+            endLBA: (pStart + pSize) / 512 - 1,
+            attributes: 0,
+            name: "RpcExt3",
+            mbrTypeCode: 0x83,
+            isBootable: false
+        )
+
+        try PartitionTableEngine.writeGptTable(io: io, diskGuid: UUID().uuidString.uppercased(), records: [rec])
+        let slice = try SliceDiskIO(parent: io, baseOffset: pStart, sizeBytes: pSize)
+        try ExtFilesystemEngine.formatExt3(io: slice, label: "RpcExt3")
+
+        // Wipe primary GPT header so recovery scan must reconstruct it.
+        try io.writeBytes(offset: 0, data: Data(count: 34 * 512))
+
+        let rpcDir = FileManager.default.temporaryDirectory.appendingPathComponent("kapm-rpc-test-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: rpcDir, withIntermediateDirectories: true)
+        tempUrls.append(rpcDir)
+
+        let reqUrl = rpcDir.appendingPathComponent("req.json")
+        let progUrl = rpcDir.appendingPathComponent("prog.json")
+        let respUrl = rpcDir.appendingPathComponent("resp.json")
+        let cancelUrl = rpcDir.appendingPathComponent("cancel.flag")
+
+        let scanReq = WorkerRpcRequest(
+            command: .scanRecovery,
+            rawDevicePath: imgUrl.path,
+            bsdDiskName: imgUrl.lastPathComponent,
+            totalSizeBytes: 64 * 1024 * 1024,
+            logicalBlockSize: 512,
+            scanDepth: .quick
+        )
+        try JSONEncoder().encode(scanReq).write(to: reqUrl)
+
+        let scanCode = CliRpcRunner.run(
+            reqPath: reqUrl.path,
+            progPath: progUrl.path,
+            respPath: respUrl.path,
+            cancelPath: cancelUrl.path
+        )
+        XCTAssertEqual(scanCode, 0)
+
+        let scanResp = try JSONDecoder().decode(WorkerRpcResponse.self, from: Data(contentsOf: respUrl))
+        XCTAssertEqual(scanResp.status, .ok)
+        XCTAssertTrue(scanResp.candidates?.contains { $0.filesystem == .ext3 && $0.label == "RpcExt3" } == true)
+
+        let listReq = WorkerRpcRequest(
+            command: .listDir,
+            rawDevicePath: imgUrl.path,
+            bsdDiskName: imgUrl.lastPathComponent,
+            totalSizeBytes: 64 * 1024 * 1024,
+            logicalBlockSize: 512,
+            sliceOffsetBytes: pStart,
+            sliceSizeBytes: pSize,
+            filesystem: .ext3,
+            recordOrInode: 2
+        )
+        try JSONEncoder().encode(listReq).write(to: reqUrl)
+        let listCode = CliRpcRunner.run(
+            reqPath: reqUrl.path,
+            progPath: progUrl.path,
+            respPath: respUrl.path,
+            cancelPath: cancelUrl.path
+        )
+        XCTAssertEqual(listCode, 0)
+
+        let listResp = try JSONDecoder().decode(WorkerRpcResponse.self, from: Data(contentsOf: respUrl))
+        XCTAssertEqual(listResp.status, .ok)
+        XCTAssertTrue(listResp.entries?.contains { $0.name == "lost+found" } == true)
+
+        let backupOut = rpcDir.appendingPathComponent("out.kapm-ptbackup")
+        let backupReq = WorkerRpcRequest(
+            command: .exportBackup,
+            rawDevicePath: imgUrl.path,
+            bsdDiskName: imgUrl.lastPathComponent,
+            totalSizeBytes: 64 * 1024 * 1024,
+            logicalBlockSize: 512,
+            outputPath: backupOut.path
+        )
+        try JSONEncoder().encode(backupReq).write(to: reqUrl)
+        let backupCode = CliRpcRunner.run(
+            reqPath: reqUrl.path,
+            progPath: progUrl.path,
+            respPath: respUrl.path,
+            cancelPath: cancelUrl.path
+        )
+        XCTAssertEqual(backupCode, 0)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: backupOut.path))
+    }
 }

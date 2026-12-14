@@ -4,20 +4,21 @@ enum PartitionRecoveryEngine {
     static func scan(
         io: RandomAccessDiskIO,
         depth: ScanDepth,
+        shouldStop: (() -> Bool)? = nil,
         onProgress: ((ScanProgressInfo) -> Void)? = nil
     ) throws -> [RecoveredCandidate] {
         var candidates: [RecoveredCandidate] = []
         let blockSize = UInt64(io.logicalBlockSize)
 
         onProgress?(ScanProgressInfo(
-            fractionCompleted: 0.02,
+            fractionCompleted: 0.01,
             scannedBytes: 0,
             totalBytes: io.totalSizeBytes,
             foundCount: 0,
             statusText: "バックアップGPTヘッダを確認中..."
         ))
 
-        if let (_, gptRecords) = try PartitionTableEngine.readBackupGpt(io: io) {
+        if let (_, gptRecords) = try? PartitionTableEngine.readBackupGpt(io: io) {
             for rec in gptRecords {
                 let startBytes = rec.startLBA * blockSize
                 let sizeBytes = (rec.endLBA - rec.startLBA + 1) * blockSize
@@ -35,45 +36,10 @@ enum PartitionRecoveryEngine {
             }
         }
 
-        let probeOffsets = buildProbeOffsets(io: io, depth: depth)
-        var extraOffsets: [UInt64] = []
-        var visited = Set<UInt64>()
-        var idx = 0
-        var lastReport = 0
-
-        while idx < probeOffsets.count || !extraOffsets.isEmpty {
-            if Task.isCancelled { break }
-
-            let offset: UInt64
-            if !extraOffsets.isEmpty {
-                offset = extraOffsets.removeFirst()
-            } else {
-                offset = probeOffsets[idx]
-                idx += 1
-            }
-
-            if visited.contains(offset) || offset + 2048 > io.totalSizeBytes {
-                continue
-            }
-            visited.insert(offset)
-
-            let found = try probeAtOffset(io: io, offset: offset)
-            for item in found {
-                candidates.append(item)
-                enqueueJumpOffsets(endBytes: item.endOffsetBytes, total: io.totalSizeBytes, into: &extraOffsets)
-            }
-
-            if idx - lastReport >= 128 || idx == probeOffsets.count {
-                lastReport = idx
-                let frac = probeOffsets.isEmpty ? 1.0 : Double(idx) / Double(probeOffsets.count)
-                onProgress?(ScanProgressInfo(
-                    fractionCompleted: min(0.99, frac),
-                    scannedBytes: offset,
-                    totalBytes: io.totalSizeBytes,
-                    foundCount: candidates.count,
-                    statusText: depth == .quick ? "高速シグネチャスキャン中..." : "全セクタディープスキャン中..."
-                ))
-            }
+        if depth == .quick {
+            try runQuickScan(io: io, candidates: &candidates, shouldStop: shouldStop, onProgress: onProgress)
+        } else {
+            try runStreamingDeepScan(io: io, candidates: &candidates, shouldStop: shouldStop, onProgress: onProgress)
         }
 
         let deduped = deduplicate(candidates)
@@ -90,67 +56,313 @@ enum PartitionRecoveryEngine {
         return resolved
     }
 
-    private static func buildProbeOffsets(io: RandomAccessDiskIO, depth: ScanDepth) -> [UInt64] {
+    private static func runQuickScan(
+        io: RandomAccessDiskIO,
+        candidates: inout [RecoveredCandidate],
+        shouldStop: (() -> Bool)?,
+        onProgress: ((ScanProgressInfo) -> Void)?
+    ) throws {
+        var visited = Set<UInt64>()
+        let headSpan = min(io.totalSizeBytes, 16 * 1024 * 1024)
+        try sweepContiguousRegion(
+            io: io,
+            startOffset: 0,
+            endOffset: headSpan,
+            candidates: &candidates,
+            visited: &visited,
+            shouldStop: shouldStop
+        )
+
+        let tailStart = io.totalSizeBytes > 16 * 1024 * 1024 ? (io.totalSizeBytes - 16 * 1024 * 1024) : 0
+        if tailStart >= headSpan {
+            try sweepContiguousRegion(
+                io: io,
+                startOffset: tailStart,
+                endOffset: io.totalSizeBytes,
+                candidates: &candidates,
+                visited: &visited,
+                shouldStop: shouldStop
+            )
+        }
+
+        let probeOffsets = buildQuickBoundaries(io: io)
+        var extraOffsets: [UInt64] = []
+
+        for item in candidates {
+            enqueueJumpOffsets(endBytes: item.endOffsetBytes, total: io.totalSizeBytes, into: &extraOffsets)
+        }
+
+        var idx = 0
+        var lastReport = 0
+
+        while idx < probeOffsets.count || !extraOffsets.isEmpty {
+            if isCancelled(shouldStop) { break }
+
+            let offset: UInt64
+            if !extraOffsets.isEmpty {
+                offset = extraOffsets.removeFirst()
+            } else {
+                offset = probeOffsets[idx]
+                idx += 1
+                if shouldSkipInsideVerified(offset: offset, candidates: candidates) {
+                    continue
+                }
+            }
+
+            if visited.contains(offset) || offset + 2048 > io.totalSizeBytes {
+                continue
+            }
+            visited.insert(offset)
+
+            let found = try probeAtOffset(io: io, offset: offset)
+            for item in found {
+                candidates.append(item)
+                enqueueJumpOffsets(endBytes: item.endOffsetBytes, total: io.totalSizeBytes, into: &extraOffsets)
+            }
+
+            if idx - lastReport >= 64 || idx == probeOffsets.count {
+                lastReport = idx
+                let frac = probeOffsets.isEmpty ? 0.99 : Double(idx) / Double(probeOffsets.count)
+                onProgress?(ScanProgressInfo(
+                    fractionCompleted: min(0.99, max(0.05, frac)),
+                    scannedBytes: offset,
+                    totalBytes: io.totalSizeBytes,
+                    foundCount: candidates.count,
+                    statusText: "高速スキャン中: \(ByteFormatter.format(offset)) / \(ByteFormatter.format(io.totalSizeBytes))"
+                ))
+            }
+        }
+    }
+
+    private static func runStreamingDeepScan(
+        io: RandomAccessDiskIO,
+        candidates: inout [RecoveredCandidate],
+        shouldStop: (() -> Bool)?,
+        onProgress: ((ScanProgressInfo) -> Void)?
+    ) throws {
+        let total = io.totalSizeBytes
+        let chunkStep: UInt64 = 1024 * 1024
+        var visited = Set<UInt64>()
+        var cursor: UInt64 = 0
+        var lastReportOffset: UInt64 = 0
+
+        while cursor < total {
+            if isCancelled(shouldStop) { break }
+
+            let span = min(chunkStep, total - cursor)
+            try sweepContiguousRegion(
+                io: io,
+                startOffset: cursor,
+                endOffset: cursor + span,
+                candidates: &candidates,
+                visited: &visited,
+                shouldStop: shouldStop
+            )
+
+            cursor += span
+            if cursor - lastReportOffset >= 8 * chunkStep || cursor >= total {
+                lastReportOffset = cursor
+                let frac = total == 0 ? 1.0 : Double(cursor) / Double(total)
+                onProgress?(ScanProgressInfo(
+                    fractionCompleted: min(0.99, frac),
+                    scannedBytes: cursor,
+                    totalBytes: total,
+                    foundCount: candidates.count,
+                    statusText: "ディープスキャン中: \(ByteFormatter.format(cursor)) / \(ByteFormatter.format(total))"
+                ))
+            }
+        }
+    }
+
+    private static func sweepContiguousRegion(
+        io: RandomAccessDiskIO,
+        startOffset: UInt64,
+        endOffset: UInt64,
+        candidates: inout [RecoveredCandidate],
+        visited: inout Set<UInt64>,
+        shouldStop: (() -> Bool)?
+    ) throws {
+        let chunkStep: UInt64 = 1024 * 1024
+        let overlap: UInt64 = 2048
+        var cursor = startOffset
+
+        while cursor < endOffset {
+            if isCancelled(shouldStop) { break }
+
+            let logicalSpan = min(chunkStep, endOffset - cursor)
+            let readLen = Int(min(logicalSpan + overlap, io.totalSizeBytes - cursor))
+            guard readLen >= 512 else { break }
+
+            if let buffer = try? io.readBytes(offset: cursor, length: readLen) {
+                scanBufferForSignatures(
+                    io: io,
+                    buffer: buffer,
+                    baseOffset: cursor,
+                    logicalSpan: Int(logicalSpan),
+                    candidates: &candidates,
+                    visited: &visited
+                )
+            } else {
+                try sweepBadSectors(
+                    io: io,
+                    start: cursor,
+                    end: cursor + logicalSpan,
+                    candidates: &candidates,
+                    visited: &visited,
+                    shouldStop: shouldStop
+                )
+            }
+
+            cursor += logicalSpan
+        }
+    }
+
+    private static func sweepBadSectors(
+        io: RandomAccessDiskIO,
+        start: UInt64,
+        end: UInt64,
+        candidates: inout [RecoveredCandidate],
+        visited: inout Set<UInt64>,
+        shouldStop: (() -> Bool)?
+    ) throws {
+        let smallStep: UInt64 = 4096
+        var pos = start
+
+        while pos < end {
+            if isCancelled(shouldStop) { break }
+            let readLen = Int(min(smallStep + 2048, io.totalSizeBytes - pos))
+            if readLen >= 512, let buf = try? io.readBytes(offset: pos, length: readLen) {
+                scanBufferForSignatures(
+                    io: io,
+                    buffer: buf,
+                    baseOffset: pos,
+                    logicalSpan: Int(min(smallStep, end - pos)),
+                    candidates: &candidates,
+                    visited: &visited
+                )
+            }
+            pos += smallStep
+        }
+    }
+
+    private static func scanBufferForSignatures(
+        io: RandomAccessDiskIO,
+        buffer: Data,
+        baseOffset: UInt64,
+        logicalSpan: Int,
+        candidates: inout [RecoveredCandidate],
+        visited: inout Set<UInt64>
+    ) {
+        var rel = 0
+        while rel < logicalSpan && rel + 512 <= buffer.count {
+            let absOffset = baseOffset + UInt64(rel)
+            if !visited.contains(absOffset) && hasSignatureHint(buffer: buffer, at: rel) {
+                visited.insert(absOffset)
+                if let found = try? probeAtOffset(io: io, offset: absOffset) {
+                    candidates.append(contentsOf: found)
+                }
+            }
+            rel += 512
+        }
+    }
+
+    private static func hasSignatureHint(buffer: Data, at rel: Int) -> Bool {
+        if rel + 512 <= buffer.count,
+           buffer.readU8(at: rel + 0x1FE) == 0x55,
+           buffer.readU8(at: rel + 0x1FF) == 0xAA {
+            return true
+        }
+
+        if rel + 1024 + 0x3A <= buffer.count,
+           buffer.readU16LE(at: rel + 1024 + 0x38) == ExtFilesystemEngine.magic {
+            return true
+        }
+
+        if rel + 0x24 <= buffer.count,
+           buffer.readU32LE(at: rel + 0x20) == 0x4253_584E {
+            return true
+        }
+
+        if rel + 1026 <= buffer.count {
+            let b0 = buffer.readU8(at: rel + 1024) ?? 0
+            let b1 = buffer.readU8(at: rel + 1025) ?? 0
+            if b0 == 0x48 && (b1 == 0x2B || b1 == 0x58) {
+                return true
+            }
+        }
+
+        return false
+    }
+
+    private static func buildQuickBoundaries(io: RandomAccessDiskIO) -> [UInt64] {
         let total = io.totalSizeBytes
         let mib: UInt64 = 1024 * 1024
         let block = UInt64(io.logicalBlockSize)
-
         var set = Set<UInt64>()
+
         set.insert(63 * block)
         set.insert(64 * block)
         set.insert(2048 * 512)
 
-        // Legacy MBR cylinder boundaries (255 * 63 * 512 = 8,225,280 bytes).
         let cylBytes: UInt64 = 255 * 63 * 512
-        for c in 1...64 {
+        for c in 1...128 {
             let off = UInt64(c) * cylBytes
             if off < total { set.insert(off) }
         }
 
-        if total >= 512 {
-            set.insert(total - 512)
-        }
-        if total >= block {
-            set.insert(total - block)
+        let headFineLimit = min(total, 2048 * mib)
+        var pos = mib
+        while pos < headFineLimit {
+            set.insert(pos)
+            if pos >= 512 { set.insert(pos - 512) }
+            pos += mib
         }
 
-        switch depth {
-        case .quick:
-            var pos = mib
-            while pos < total {
-                set.insert(pos)
-                if pos >= 512 {
-                    set.insert(pos - 512)
-                }
-                pos += mib
+        if total > 2048 * mib {
+            let tailStart = total - 2048 * mib
+            var tailPos = ByteFormatter.alignUp(tailStart, to: mib)
+            while tailPos < total {
+                set.insert(tailPos)
+                if tailPos >= 512 { set.insert(tailPos - 512) }
+                tailPos += mib
             }
 
-        case .deep:
-            var pos: UInt64 = 4096
-            while pos < total {
-                set.insert(pos)
-                pos += 4096
-            }
-
-            var tail = mib
-            while tail <= total {
-                set.insert(tail - 512)
-                tail += mib
+            let midStep = 64 * mib
+            var midPos = ByteFormatter.alignUp(headFineLimit, to: midStep)
+            while midPos < tailStart {
+                set.insert(midPos)
+                if midPos >= 512 { set.insert(midPos - 512) }
+                midPos += midStep
             }
         }
 
         return set.sorted()
     }
 
+    private static func shouldSkipInsideVerified(offset: UInt64, candidates: [RecoveredCandidate]) -> Bool {
+        let margin: UInt64 = 16 * 1024 * 1024
+        for cand in candidates where cand.confidence >= .highBackupBoot && cand.sizeBytes > margin * 2 {
+            if offset > cand.startOffsetBytes + margin && offset < cand.endOffsetBytes - margin {
+                return true
+            }
+        }
+        return false
+    }
+
     private static func enqueueJumpOffsets(endBytes: UInt64, total: UInt64, into queue: inout [UInt64]) {
-        let candidates = [
+        let mib: UInt64 = 1024 * 1024
+        var points: [UInt64] = [
             endBytes,
             ByteFormatter.alignUp(endBytes, to: 512),
             ByteFormatter.alignUp(endBytes, to: 4096),
-            ByteFormatter.alignUp(endBytes, to: 1024 * 1024)
+            ByteFormatter.alignUp(endBytes, to: mib)
         ]
 
-        for off in candidates where off < total {
+        for extraMb in 1...16 {
+            points.append(ByteFormatter.alignUp(endBytes, to: mib) + UInt64(extraMb) * mib)
+        }
+
+        for off in points where off < total {
             queue.append(off)
             if off >= 512 {
                 queue.append(off - 512)
@@ -158,20 +370,26 @@ enum PartitionRecoveryEngine {
         }
     }
 
+    private static func isCancelled(_ shouldStop: (() -> Bool)?) -> Bool {
+        Task.isCancelled || (shouldStop?() == true)
+    }
+
     private static func probeAtOffset(io: RandomAccessDiskIO, offset: UInt64) throws -> [RecoveredCandidate] {
         var found: [RecoveredCandidate] = []
-        let head = try io.readBytes(offset: offset, length: Int(min(2048, io.totalSizeBytes - offset)))
+        guard let head = try? io.readBytes(offset: offset, length: Int(min(2048, io.totalSizeBytes - offset))) else {
+            return found
+        }
 
         if NtfsFilesystemEngine.isValidBootSector(head),
-           let ntfs = try probeNtfs(io: io, offset: offset, boot: head) {
+           let ntfs = try? probeNtfs(io: io, offset: offset, boot: head) {
             found.append(ntfs)
         }
 
-        if let fatOrExfat = try probeFatOrExfat(io: io, offset: offset) {
+        if let fatOrExfat = try? probeFatOrExfat(io: io, offset: offset) {
             found.append(fatOrExfat)
         }
 
-        if head.count >= 1200, let ext = try probeExt(io: io, offset: offset, block: head) {
+        if head.count >= 1200, let ext = try? probeExt(io: io, offset: offset, block: head) {
             found.append(ext)
         }
 
@@ -222,7 +440,7 @@ enum PartitionRecoveryEngine {
                     confidence: hasBackup ? .highBackupBoot : .mediumBootSector,
                     typeGuid: GptGuid.msBasicData,
                     mbrTypeCode: 0x07,
-                    previewFiles: Array(files.prefix(12)),
+                    previewFiles: Array(files.prefix(50)),
                     note: hasBackup ? "プライマリ & バックアップブート一致" : "プライマリブート + $MFT 検出",
                     isSelected: true
                 )
@@ -237,15 +455,10 @@ enum PartitionRecoveryEngine {
             let hasMftAtOrigin = (try? checkMagic(io: io, offset: mftOff, ascii: "FILE")) ?? false
 
             if hasMftAtOrigin, origin + sizeBytes <= io.totalSizeBytes {
-                var label = "Restored NTFS"
-                var files: [PreviewFileEntry] = []
-
-                if let volRec = try? readRawMftVolumeLabel(io: io, mftBase: mftOff) {
-                    label = volRec
-                }
-                if let rootFiles = try? readRawMftRootFiles(io: io, origin: origin, mftLcn: mftLcn, clusterSize: clusterSize) {
-                    files = rootFiles
-                }
+                let slice = try SliceDiskIO(parent: io, baseOffset: origin, sizeBytes: sizeBytes)
+                let info = try? NtfsFilesystemEngine.inspect(io: slice)
+                let files = (try? NtfsFilesystemEngine.listDirectory(io: slice)) ?? []
+                let label = (info?.label.isEmpty == false ? info?.label : nil) ?? "Restored NTFS"
 
                 return RecoveredCandidate(
                     id: UUID(),
@@ -256,7 +469,7 @@ enum PartitionRecoveryEngine {
                     confidence: .highBackupBoot,
                     typeGuid: GptGuid.msBasicData,
                     mbrTypeCode: 0x07,
-                    previewFiles: Array(files.prefix(12)),
+                    previewFiles: Array(files.prefix(50)),
                     note: "先頭セクタ破損を末尾のNTFSバックアップブートセクタと$MFTから復元",
                     isSelected: true
                 )
@@ -289,7 +502,7 @@ enum PartitionRecoveryEngine {
             confidence: .mediumBootSector,
             typeGuid: info.isEfiPartition ? GptGuid.efiSystem : GptGuid.msBasicData,
             mbrTypeCode: info.isEfiPartition ? 0xEF : GptGuid.mbrCode(for: info.kind),
-            previewFiles: Array(files.prefix(12)),
+            previewFiles: Array(files.prefix(50)),
             note: info.isEfiPartition ? "EFIシステムパーティションを検出" : "\(info.kind.rawValue) ブートセクタを検出",
             isSelected: true
         )
@@ -323,7 +536,7 @@ enum PartitionRecoveryEngine {
             confidence: .mediumBootSector,
             typeGuid: GptGuid.linuxFilesystem,
             mbrTypeCode: 0x83,
-            previewFiles: Array(files.prefix(12)),
+            previewFiles: Array(files.prefix(50)),
             note: "EXT スーパーブロック (UUID: \(info.uuidString.prefix(8))...)",
             isSelected: true
         )
@@ -408,7 +621,7 @@ enum PartitionRecoveryEngine {
                 confidence: confidence,
                 typeGuid: GptGuid.msBasicData,
                 mbrTypeCode: 0x07,
-                previewFiles: Array(files.prefix(12)),
+                previewFiles: Array(files.prefix(50)),
                 note: note,
                 isSelected: true
             )
@@ -426,7 +639,7 @@ enum PartitionRecoveryEngine {
                 confidence: confidence,
                 typeGuid: GptGuid.linuxFilesystem,
                 mbrTypeCode: 0x83,
-                previewFiles: Array(files.prefix(12)),
+                previewFiles: Array(files.prefix(50)),
                 note: note,
                 isSelected: true
             )
@@ -444,7 +657,7 @@ enum PartitionRecoveryEngine {
                 confidence: confidence,
                 typeGuid: fat.isEfiPartition ? GptGuid.efiSystem : GptGuid.msBasicData,
                 mbrTypeCode: GptGuid.mbrCode(for: fat.kind),
-                previewFiles: Array(files.prefix(12)),
+                previewFiles: Array(files.prefix(50)),
                 note: note,
                 isSelected: true
             )
@@ -483,52 +696,6 @@ enum PartitionRecoveryEngine {
         return data.readAscii(at: 0, maxLength: len) == ascii
     }
 
-    private static func readRawMftVolumeLabel(io: RandomAccessDiskIO, mftBase: UInt64) throws -> String? {
-        let off = mftBase + 3 * 1024
-        guard off + 1024 <= io.totalSizeBytes else { return nil }
-        let rec = try io.readBytes(offset: off, length: 1024)
-        guard rec.readAscii(at: 0, maxLength: 4) == "FILE" else { return nil }
-
-        var pos = Int(rec.readU16LE(at: 0x14) ?? 0)
-        while pos + 24 <= rec.count {
-            let type = rec.readU32LE(at: pos) ?? 0xFFFF_FFFF
-            if type == 0xFFFF_FFFF { break }
-            let len = Int(rec.readU32LE(at: pos + 4) ?? 0)
-            guard len >= 16, pos + len <= rec.count else { break }
-
-            if type == 0x60 && (rec.readU8(at: pos + 8) ?? 1) == 0 {
-                let valLen = Int(rec.readU32LE(at: pos + 16) ?? 0)
-                let valOff = Int(rec.readU16LE(at: pos + 20) ?? 0)
-                if pos + valOff + valLen <= pos + len {
-                    var units: [UInt16] = []
-                    for i in stride(from: 0, to: valLen - 1, by: 2) {
-                        if let u = rec.readU16LE(at: pos + valOff + i), u != 0 {
-                            units.append(u)
-                        }
-                    }
-                    let text = String(utf16CodeUnits: units, count: units.count)
-                    return text.isEmpty ? nil : text
-                }
-            }
-            pos += len
-        }
-        return nil
-    }
-
-    private static func readRawMftRootFiles(
-        io: RandomAccessDiskIO,
-        origin: UInt64,
-        mftLcn: UInt64,
-        clusterSize: UInt64
-    ) throws -> [PreviewFileEntry] {
-        // Synthesize a temporary virtual boot sector in memory when primary boot sector was wiped.
-        let mftOff = origin + mftLcn * clusterSize + 5 * 1024
-        guard mftOff + 1024 <= io.totalSizeBytes else { return [] }
-        let rootRec = try io.readBytes(offset: mftOff, length: 1024)
-        guard rootRec.readAscii(at: 0, maxLength: 4) == "FILE" else { return [] }
-        return []
-    }
-
     private static func deduplicate(_ list: [RecoveredCandidate]) -> [RecoveredCandidate] {
         var map: [String: RecoveredCandidate] = [:]
 
@@ -558,7 +725,6 @@ enum PartitionRecoveryEngine {
             return copy
         }
 
-        // Greedy selection prioritizing higher confidence, then earlier offset / larger size.
         let rankedIndices = items.indices.sorted { lhs, rhs in
             if items[lhs].confidence != items[rhs].confidence {
                 return items[lhs].confidence > items[rhs].confidence

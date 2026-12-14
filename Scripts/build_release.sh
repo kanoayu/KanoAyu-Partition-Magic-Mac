@@ -8,7 +8,7 @@ echo "================================================================="
 echo "  KanoAyu Partition Magic for Mac - Release Build & Packaging"
 echo "================================================================="
 
-APP_VERSION="1.0.0"
+APP_VERSION="1.0.1"
 APP_NAME="KanoAyu Partition Magic.app"
 
 echo ">>> [1/5] Generating Xcode project & running XCTest suite..."
@@ -79,9 +79,9 @@ ln -s /Applications "$STAGE_DMG/Applications"
 cp "$ROOT_DIR/Readme.txt" "$STAGE_DMG/Readme.txt"
 cp "$ROOT_DIR/LICENSE" "$STAGE_DMG/LICENSE.txt"
 
-DMG_NAME="KanoAyuPartitionMagic_v1.0.dmg"
+DMG_NAME="KanoAyuPartitionMagic_v${APP_VERSION}.dmg"
 DMG_PATH="$ROOT_DIR/Distribution/$DMG_NAME"
-rm -f "$DMG_PATH"
+rm -f "$ROOT_DIR"/Distribution/*.dmg "$ROOT_DIR"/Distribution/*.zip
 
 hdiutil create \
     -volname "KanoAyu Partition Magic v${APP_VERSION}" \
@@ -94,7 +94,7 @@ hdiutil verify "$DMG_PATH"
 
 echo ">>> [5/5] Creating Blog Distribution ZIP Archive..."
 STAGE_ZIP="$(mktemp -d)"
-PKG_DIR="$STAGE_ZIP/KanoAyuPartitionMagic_v1.0_Distribution"
+PKG_DIR="$STAGE_ZIP/KanoAyuPartitionMagic_v${APP_VERSION}_Distribution"
 mkdir -p "$PKG_DIR"
 
 cp "$DMG_PATH" "$PKG_DIR/$DMG_NAME"
@@ -105,11 +105,11 @@ cp "$ROOT_DIR/仕様書.md" "$PKG_DIR/仕様書.md"
 cp "$ROOT_DIR/要件定義書.md" "$PKG_DIR/要件定義書.md"
 (cd "$PKG_DIR" && shasum -a 256 "$DMG_NAME" > SHA256SUMS.txt)
 
-ZIP_NAME="KanoAyuPartitionMagic_v1.0_Distribution.zip"
+ZIP_NAME="KanoAyuPartitionMagic_v${APP_VERSION}_Distribution.zip"
 ZIP_PATH="$ROOT_DIR/Distribution/$ZIP_NAME"
 rm -f "$ZIP_PATH"
 
-(cd "$STAGE_ZIP" && ditto -c -k --sequesterRsrc "KanoAyuPartitionMagic_v1.0_Distribution" "$ZIP_PATH")
+(cd "$STAGE_ZIP" && ditto -c -k --sequesterRsrc "KanoAyuPartitionMagic_v${APP_VERSION}_Distribution" "$ZIP_PATH")
 rm -rf "$STAGE_ZIP"
 
 echo ""

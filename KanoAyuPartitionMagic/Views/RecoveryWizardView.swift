@@ -13,6 +13,7 @@ struct RecoveryWizardView: View {
     @State private var candidates: [RecoveredCandidate] = []
     @State private var scanError: String?
     @State private var previewCandidate: RecoveredCandidate?
+    @State private var browsingCandidate: RecoveredCandidate?
     @State private var scanTask: Task<Void, Never>?
 
     var body: some View {
@@ -37,6 +38,25 @@ struct RecoveryWizardView: View {
         .frame(width: 780, height: 560)
         .onDisappear {
             scanTask?.cancel()
+        }
+        .sheet(item: $browsingCandidate) { cand in
+            let tempPart = PartitionItem(
+                id: "rec-browse-\(cand.id.uuidString)",
+                bsdSliceId: nil,
+                label: cand.label,
+                filesystem: cand.filesystem,
+                startOffsetBytes: cand.startOffsetBytes,
+                sizeBytes: cand.sizeBytes,
+                usedBytes: nil,
+                mountPoint: nil,
+                typeGuid: cand.typeGuid,
+                partGuid: UUID().uuidString.uppercased(),
+                mbrTypeCode: cand.mbrTypeCode,
+                isBootableFlag: false,
+                slotStatus: .pendingRecover,
+                healthNote: cand.note
+            )
+            FileBrowserSheet(disk: disk, partition: tempPart)
         }
     }
 
@@ -121,6 +141,12 @@ struct RecoveryWizardView: View {
                 Label(err, systemImage: "exclamationmark.triangle.fill")
                     .foregroundStyle(.red)
                     .font(.callout)
+
+                Button("設定に戻る / 再試行") {
+                    step = 1
+                    scanError = nil
+                }
+                .buttonStyle(.bordered)
             }
 
             Spacer()
@@ -212,11 +238,21 @@ struct RecoveryWizardView: View {
 
             Spacer()
 
-            Button("中身を確認") {
-                previewCandidate = item
+            HStack(spacing: 6) {
+                Button("中身を確認") {
+                    previewCandidate = item
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+
+                if item.filesystem.supportsInAppBrowse {
+                    Button("ファイル救出...") {
+                        browsingCandidate = item
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                }
             }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
         }
         .padding(.vertical, 4)
     }
@@ -258,22 +294,22 @@ struct RecoveryWizardView: View {
         step = 2
         isScanning = true
         scanError = nil
+        progress = ScanProgressInfo(
+            fractionCompleted: 0.01,
+            scannedBytes: 0,
+            totalBytes: disk.totalSizeBytes,
+            foundCount: 0,
+            statusText: disk.targetKind == .physicalDisk
+                ? "管理者認証（Touch ID / パスワード）の確認後、スキャンを開始します..."
+                : "スキャンを開始しています..."
+        )
 
-        let rawPath = disk.rawDevicePath
-        let totalBytes = disk.totalSizeBytes
-        let blockSize = disk.logicalBlockSize
+        let targetDisk = disk
         let depth = scanDepth
 
-        scanTask = Task.detached(priority: .userInitiated) {
+        scanTask = Task {
             do {
-                let io = try FileDiskIO(
-                    path: rawPath,
-                    mode: .readOnly,
-                    knownSizeBytes: totalBytes,
-                    blockSize: blockSize
-                )
-
-                let found = try PartitionRecoveryEngine.scan(io: io, depth: depth) { info in
+                let found = try await PrivilegedHelperService.scanDisk(disk: targetDisk, depth: depth) { info in
                     Task { @MainActor in
                         progress = info
                     }

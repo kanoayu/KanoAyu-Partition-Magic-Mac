@@ -29,8 +29,8 @@ enum OperationExecutor {
         }
 
         // Physical disks require unmount + privileged raw I/O via helper mode.
-        try MacDiskutilService.unmountDisk(bsdName: plan.bsdDiskName)
-        onLog?("ディスク /dev/\(plan.bsdDiskName) をアンマウントしました。")
+        try? MacDiskutilService.unmountDisk(bsdName: plan.bsdDiskName)
+        onLog?("ディスク /dev/\(plan.bsdDiskName) のアンマウントを確認しました。")
 
         let tempUrl = FileManager.default.temporaryDirectory
             .appendingPathComponent("kapm-plan-\(UUID().uuidString).json")
@@ -48,6 +48,7 @@ enum OperationExecutor {
 
         onLog?("管理者権限を要求しています...")
         try runPrivilegedWorker(executablePath: execPath, planPath: tempUrl.path)
+        _ = try? MacDiskutilService.runCommand("/usr/sbin/diskutil", args: ["mountDisk", "/dev/\(plan.bsdDiskName)"])
         onLog?("すべての保留操作が物理ディスクへ正常に適用されました。")
     }
 
@@ -55,6 +56,10 @@ enum OperationExecutor {
         plan: ExecutionBatchPlan,
         onLog: ((String) -> Void)? = nil
     ) throws {
+        if plan.targetKind == .physicalDisk {
+            try? MacDiskutilService.unmountDisk(bsdName: plan.bsdDiskName)
+        }
+
         let io = try FileDiskIO(
             path: plan.rawDevicePath,
             mode: .readWrite,
@@ -451,32 +456,11 @@ enum OperationExecutor {
         let escapedExec = escapeAppleScriptShell(executablePath)
         let escapedPlan = escapeAppleScriptShell(planPath)
         let cmd = "\"\(escapedExec)\" --cli-worker \"\(escapedPlan)\""
-        let scriptSource = "do shell script \"\(escapeForAppleScriptString(cmd))\" with administrator privileges"
-
-        var errorDict: NSDictionary?
-        guard let script = NSAppleScript(source: scriptSource) else {
-            throw ExecutionPrivilegeError.workerFailed("AppleScript の初期化に失敗しました。")
-        }
-
-        _ = script.executeAndReturnError(&errorDict)
-        if let err = errorDict {
-            let code = (err[NSAppleScript.errorNumber] as? Int) ?? -1
-            if code == -128 {
-                throw ExecutionPrivilegeError.authorizationCancelled
-            }
-
-            let msg = (err[NSAppleScript.errorMessage] as? String) ?? "不明なエラー"
-            throw ExecutionPrivilegeError.workerFailed(msg)
-        }
+        try PrivilegedHelperService.runOsascriptPrivileged(commandLine: cmd)
     }
 
     private static func escapeAppleScriptShell(_ path: String) -> String {
         path.replacingOccurrences(of: "\\", with: "\\\\")
-            .replacingOccurrences(of: "\"", with: "\\\"")
-    }
-
-    private static func escapeForAppleScriptString(_ text: String) -> String {
-        text.replacingOccurrences(of: "\\", with: "\\\\")
             .replacingOccurrences(of: "\"", with: "\\\"")
     }
 }

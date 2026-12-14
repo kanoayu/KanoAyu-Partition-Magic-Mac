@@ -1,124 +1,199 @@
 import AppKit
 import SwiftUI
 
+private struct DirCrumb: Identifiable, Hashable {
+    let id: String
+    let title: String
+    let recordOrInode: UInt64?
+}
+
 struct FileBrowserSheet: View {
     @Environment(\.dismiss) private var dismiss
     let disk: DiskDevice
     let partition: PartitionItem
 
     @State private var entries: [PreviewFileEntry] = []
+    @State private var breadcrumbs: [DirCrumb] = [DirCrumb(id: "root", title: "ルート", recordOrInode: nil)]
     @State private var statusMessage: String?
     @State private var isLoading = true
+    @State private var isExporting = false
+
+    private var currentRecord: UInt64? {
+        breadcrumbs.last?.recordOrInode
+    }
+
+    private var canNavigateFolders: Bool {
+        partition.filesystem == .ntfs
+            || partition.filesystem == .ext2
+            || partition.filesystem == .ext3
+            || partition.filesystem == .ext4
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack {
-                Image(systemName: "folder.fill.badge.gearshape")
-                    .font(.title2)
-                    .foregroundStyle(.green)
+            headerBar
 
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("パーティション内ファイルブラウザ: \(partition.label)")
-                        .font(.title3.bold())
-                    Text("形式: \(partition.filesystem.displayName) • アプリ内ネイティブパーサーで直接読み取り")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
+            breadcrumbBar
 
-                Spacer()
-            }
+            contentArea
 
-            if isLoading {
-                ProgressView("ファイル一覧を読み込み中...")
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else if entries.isEmpty {
-                ContentUnavailableView(
-                    "ルートディレクトリにファイルがありません",
-                    systemImage: "folder",
-                    description: Text(statusMessage ?? "フォーマット直後の空ドライブ、またはファイルが存在しません。")
-                )
-            } else {
-                List(entries) { entry in
-                    HStack {
-                        Image(systemName: entry.isDirectory ? "folder.fill" : "doc.text.fill")
-                            .foregroundStyle(entry.isDirectory ? .blue : .secondary)
-
-                        Text(entry.name)
-                            .font(.callout)
-
-                        Spacer()
-
-                        if !entry.isDirectory {
-                            Text(ByteFormatter.format(entry.sizeBytes))
-                                .font(.caption.monospacedDigit())
-                                .foregroundStyle(.secondary)
-
-                            Button("取り出し保存...") {
-                                rescueFile(entry)
-                            }
-                            .buttonStyle(.bordered)
-                            .controlSize(.small)
-                        } else {
-                            Text("フォルダ")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                }
-                .listStyle(.bordered)
-            }
-
-            if let msg = statusMessage, !entries.isEmpty {
+            if let msg = statusMessage {
                 Text(msg)
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
 
             HStack {
+                if breadcrumbs.count > 1 {
+                    Button("上のフォルダへ") {
+                        breadcrumbs.removeLast()
+                        Task { await loadEntries(recordOrInode: currentRecord) }
+                    }
+                    .buttonStyle(.bordered)
+                }
+
                 Spacer()
+
                 Button("閉じる") { dismiss() }
             }
         }
         .padding(20)
-        .frame(width: 640, height: 460)
+        .frame(width: 680, height: 500)
         .task {
-            await loadRootEntries()
+            await loadEntries(recordOrInode: nil)
         }
     }
 
-    private func loadRootEntries() async {
-        isLoading = true
-        let rawPath = disk.rawDevicePath
-        let total = disk.totalSizeBytes
-        let blk = disk.logicalBlockSize
-        let start = partition.startOffsetBytes
-        let size = partition.sizeBytes
-        let fs = partition.filesystem
+    private var headerBar: some View {
+        HStack {
+            Image(systemName: "folder.fill.badge.gearshape")
+                .font(.title2)
+                .foregroundStyle(.green)
 
-        let result: Result<[PreviewFileEntry], Error> = await Task.detached(priority: .userInitiated) {
-            Result {
-                let io = try FileDiskIO(path: rawPath, mode: .readOnly, knownSizeBytes: total, blockSize: blk)
-                let slice = try SliceDiskIO(parent: io, baseOffset: start, sizeBytes: size)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("パーティション内ファイルブラウザ: \(partition.label)")
+                    .font(.title3.bold())
+                Text("形式: \(partition.filesystem.displayName) • アプリ内ネイティブパーサーで直接読み取り")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
 
-                switch fs {
-                case .ntfs:
-                    return try NtfsFilesystemEngine.listDirectory(io: slice)
-                case .ext2, .ext3, .ext4:
-                    return try ExtFilesystemEngine.listDirectory(io: slice)
-                case .fat32, .exfat, .efiSystem:
-                    return try FatExfatPreviewer.listRoot(io: slice)
-                default:
-                    return []
+            Spacer()
+
+            if isExporting {
+                ProgressView()
+                    .controlSize(.small)
+            }
+        }
+    }
+
+    private var breadcrumbBar: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                ForEach(Array(breadcrumbs.enumerated()), id: \.element.id) { idx, crumb in
+                    if idx > 0 {
+                        Image(systemName: "chevron.right")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+
+                    Button(crumb.title) {
+                        breadcrumbs = Array(breadcrumbs.prefix(idx + 1))
+                        Task { await loadEntries(recordOrInode: crumb.recordOrInode) }
+                    }
+                    .buttonStyle(.borderless)
+                    .font(idx == breadcrumbs.count - 1 ? .caption.bold() : .caption)
                 }
             }
-        }.value
-
-        switch result {
-        case let .success(list):
-            entries = list
-        case let .failure(err):
-            statusMessage = err.localizedDescription
         }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background(Color(nsColor: .controlBackgroundColor))
+        .clipShape(RoundedRectangle(cornerRadius: 8))
+    }
+
+    @ViewBuilder
+    private var contentArea: some View {
+        if isLoading {
+            ProgressView("管理者権限またはディスクからファイル一覧を読み込み中...")
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else if entries.isEmpty {
+            ContentUnavailableView(
+                "このフォルダにファイルがありません",
+                systemImage: "folder",
+                description: Text(statusMessage ?? "フォーマット直後の空ドライブ、またはファイルが存在しません。")
+            )
+        } else {
+            List(entries) { entry in
+                entryRow(entry)
+            }
+            .listStyle(.bordered)
+        }
+    }
+
+    private func entryRow(_ entry: PreviewFileEntry) -> some View {
+        HStack {
+            Image(systemName: entry.isDirectory ? "folder.fill" : "doc.text.fill")
+                .foregroundStyle(entry.isDirectory ? .blue : .secondary)
+
+            Text(entry.name)
+                .font(.callout)
+
+            Spacer()
+
+            if entry.isDirectory {
+                if canNavigateFolders {
+                    Button("開く") {
+                        openDirectory(entry)
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                } else {
+                    Text("フォルダ")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            } else {
+                Text(ByteFormatter.format(entry.sizeBytes))
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.secondary)
+
+                Button("取り出し保存...") {
+                    rescueFile(entry)
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .disabled(isExporting)
+            }
+        }
+    }
+
+    private func openDirectory(_ entry: PreviewFileEntry) {
+        let crumb = DirCrumb(
+            id: "\(entry.inodeOrRecord)-\(breadcrumbs.count)",
+            title: entry.name,
+            recordOrInode: entry.inodeOrRecord
+        )
+        breadcrumbs.append(crumb)
+        Task { await loadEntries(recordOrInode: entry.inodeOrRecord) }
+    }
+
+    private func loadEntries(recordOrInode: UInt64?) async {
+        isLoading = true
+        statusMessage = nil
+
+        do {
+            let list = try await PrivilegedHelperService.listDir(
+                disk: disk,
+                partition: partition,
+                recordOrInode: recordOrInode
+            )
+            entries = list
+        } catch {
+            entries = []
+            statusMessage = error.localizedDescription
+        }
+
         isLoading = false
     }
 
@@ -129,36 +204,22 @@ struct FileBrowserSheet: View {
 
         guard panel.runModal() == .OK, let dest = panel.url else { return }
 
-        do {
-            let io = try FileDiskIO(
-                path: disk.rawDevicePath,
-                mode: .readOnly,
-                knownSizeBytes: disk.totalSizeBytes,
-                blockSize: disk.logicalBlockSize
-            )
-            let slice = try SliceDiskIO(parent: io, baseOffset: partition.startOffsetBytes, sizeBytes: partition.sizeBytes)
-            let data: Data
+        isExporting = true
+        statusMessage = "「\(entry.name)」を救出中..."
 
-            switch partition.filesystem {
-            case .ntfs:
-                data = try NtfsFilesystemEngine.readFile(io: slice, mftRecord: entry.inodeOrRecord)
-            case .ext2, .ext3, .ext4:
-                data = try ExtFilesystemEngine.readFile(io: slice, inodeNum: UInt32(entry.inodeOrRecord))
-            case .fat32, .efiSystem:
-                data = try FatExfatPreviewer.readFat32File(
-                    io: slice,
-                    startCluster: UInt32(entry.inodeOrRecord),
-                    fileSize: UInt32(min(entry.sizeBytes, UInt64(UInt32.max))),
-                    maxBytes: 16 * 1024 * 1024
+        Task {
+            do {
+                try await PrivilegedHelperService.rescueFile(
+                    disk: disk,
+                    partition: partition,
+                    entry: entry,
+                    destUrl: dest
                 )
-            default:
-                data = Data()
+                statusMessage = "ファイルを救出しました: \(dest.lastPathComponent)"
+            } catch {
+                statusMessage = "救出エラー: \(error.localizedDescription)"
             }
-
-            try data.write(to: dest, options: .atomic)
-            statusMessage = "ファイルを救出しました: \(dest.lastPathComponent)"
-        } catch {
-            statusMessage = "救出エラー: \(error.localizedDescription)"
+            isExporting = false
         }
     }
 }

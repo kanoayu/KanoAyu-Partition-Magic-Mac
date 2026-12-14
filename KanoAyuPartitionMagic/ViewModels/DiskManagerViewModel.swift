@@ -426,21 +426,13 @@ final class DiskManagerViewModel: ObservableObject {
 
         guard panel.runModal() == .OK, let url = panel.url else { return }
 
-        do {
-            let io = try FileDiskIO(
-                path: disk.rawDevicePath,
-                mode: .readOnly,
-                knownSizeBytes: disk.totalSizeBytes,
-                blockSize: disk.logicalBlockSize
-            )
-            let archive = try PartitionTableEngine.exportBackup(io: io, sourceId: disk.id)
-            let encoder = JSONEncoder()
-            encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-            let data = try encoder.encode(archive)
-            try data.write(to: url, options: .atomic)
-            bannerInfo = "パーティションテーブルをバックアップしました: \(url.lastPathComponent)"
-        } catch {
-            bannerError = error.localizedDescription
+        Task {
+            do {
+                try await PrivilegedHelperService.exportBackup(disk: disk, destUrl: url)
+                bannerInfo = "パーティションテーブルをバックアップしました: \(url.lastPathComponent)"
+            } catch {
+                bannerError = error.localizedDescription
+            }
         }
     }
 

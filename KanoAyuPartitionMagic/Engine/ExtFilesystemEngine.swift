@@ -333,6 +333,16 @@ enum ExtFilesystemEngine {
         return try readInodeData(io: io, info: info, inode: inode, maxBytes: maxBytes)
     }
 
+    static func exportFile(io: RandomAccessDiskIO, inodeNum: UInt32, toFilePath: String) throws {
+        guard let info = try inspect(io: io) else {
+            throw ExtEngineError.notExtFilesystem
+        }
+
+        let inode = try readInode(io: io, info: info, inodeNum: inodeNum)
+        let data = try readInodeData(io: io, info: info, inode: inode, maxBytes: 128 * 1024 * 1024)
+        try PrivilegedHelperService.writeFileInPlace(path: toFilePath, data: data)
+    }
+
     private static func writeRootDirs(
         io: RandomAccessDiskIO,
         rootBlk: UInt32,
