@@ -1,0 +1,72 @@
+<Window x:Class="KanoAyuPartitionMagic.Views.TestLabWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="仮想ディスク &amp; 障害復元テストラボ"
+        Width="560" SizeToContent="Height"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner"
+        Style="{StaticResource FluentWindowStyle}">
+
+    <StackPanel Margin="20">
+        <TextBlock Text="🧪 仮想ディスク &amp; 障害復元テストラボ" FontSize="18" FontWeight="Bold" />
+        <TextBlock Text="実HDD/SSDに触れずに、パーティション操作や Windows/Linux ドライブ障害復元のテストができる仮想ディスク (.img / .vhd) を作成します。" FontSize="12" Foreground="{StaticResource SecondaryTextBrush}" TextWrapping="Wrap" Margin="0,6,0,16" />
+
+        <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,14">
+            <StackPanel>
+                <TextBlock Text="新しいテスト用仮想ディスクを作成" FontSize="14" FontWeight="Bold" Margin="0,0,0,12" />
+
+                <Grid Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="150" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="容量" VerticalAlignment="Center" FontWeight="SemiBold" />
+                    <ComboBox x:Name="SizeCombo" Grid.Column="1" Padding="8,5">
+                        <ComboBoxItem Content="128 MiB (軽量テスト)" Tag="128" />
+                        <ComboBoxItem Content="256 MiB (推奨)" Tag="256" IsSelected="True" />
+                        <ComboBoxItem Content="512 MiB" Tag="512" />
+                        <ComboBoxItem Content="1024 MiB (1 GiB)" Tag="1024" />
+                    </ComboBox>
+                </Grid>
+
+                <Grid Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="150" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="イメージ形式" VerticalAlignment="Center" FontWeight="SemiBold" />
+                    <ComboBox x:Name="FormatCombo" Grid.Column="1" Padding="8,5">
+                        <ComboBoxItem Content="Raw ディスクイメージ (.img) — Win/Mac共通" Tag="img" IsSelected="True" />
+                        <ComboBoxItem Content="固定サイズ VHD (.vhd) — Windows 標準仮想ディスク" Tag="vhd" />
+                    </ComboBox>
+                </Grid>
+
+                <Grid Margin="0,0,0,14">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="150" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="パーティション形式" VerticalAlignment="Center" FontWeight="SemiBold" />
+                    <ComboBox x:Name="SchemeCombo" Grid.Column="1" Padding="8,5">
+                        <ComboBoxItem Content="GPT (推奨)" Tag="gpt" IsSelected="True" />
+                        <ComboBoxItem Content="MBR (旧 Windows 互換)" Tag="mbr" />
+                    </ComboBox>
+                </Grid>
+
+                <Button Content="保存先を選んで仮想ディスクを作成..." Style="{StaticResource PrimaryButtonStyle}" HorizontalAlignment="Left" Click="OnCreateVirtualDiskClick" />
+            </StackPanel>
+        </Border>
+
+        <Border x:Name="CorruptSection" Style="{StaticResource CardBorderStyle}" Visibility="Collapsed" Margin="0,0,0,16">
+            <StackPanel>
+                <TextBlock Text="選択中の仮想ディスクで障害シミュレーション" FontSize="14" FontWeight="Bold" Foreground="#C2410C" Margin="0,0,0,10" />
+                <ComboBox x:Name="ScenarioCombo" Padding="8,5" Margin="0,0,0,12" />
+                <Button Content="破損テストを実行 (仮想ディスクのみ)" Style="{StaticResource AccentOrangeButtonStyle}" HorizontalAlignment="Left" Click="OnCorruptClick" />
+            </StackPanel>
+        </Border>
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button Content="閉じる" Style="{StaticResource SubtleButtonStyle}" Click="OnCloseClick" />
+        </StackPanel>
+    </StackPanel>
+</Window>

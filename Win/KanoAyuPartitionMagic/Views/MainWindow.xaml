@@ -1,0 +1,286 @@
+<Window x:Class="KanoAyuPartitionMagic.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="KanoAyu Partition Magic for Windows v1.0.0"
+        Width="1280" Height="820"
+        MinWidth="1024" MinHeight="680"
+        WindowStartupLocation="CenterScreen"
+        Style="{StaticResource FluentWindowStyle}">
+
+    <DockPanel LastChildFill="True">
+        <!-- Top Fluent Toolbar -->
+        <Border DockPanel.Dock="Top" Background="#FFFFFF" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="0,0,0,1" Padding="16,10">
+            <DockPanel LastChildFill="False">
+                <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center">
+                    <Image Source="/Assets/AppLogo.png" Width="28" Height="28" Margin="0,0,10,0" />
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="KanoAyu Partition Magic" FontSize="15" FontWeight="Bold" />
+                        <TextBlock Text="for Windows v1.0.0" FontSize="11" Foreground="{StaticResource SecondaryTextBrush}" />
+                    </StackPanel>
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
+                    <Border x:Name="PrivilegeBadge" CornerRadius="12" Padding="10,4" Margin="0,0,12,0" VerticalAlignment="Center">
+                        <TextBlock x:Name="PrivilegeText" FontSize="11" FontWeight="SemiBold" />
+                    </Border>
+
+                    <Button Content="🔄 再スキャン" Style="{StaticResource SubtleButtonStyle}" Margin="0,0,8,0" Click="OnRefreshClick" />
+                    <Button Content="📂 仮想ディスクを開く" Style="{StaticResource SubtleButtonStyle}" Margin="0,0,8,0" Click="OnOpenImageClick" />
+                    <Button Content="🧪 テストラボ" Style="{StaticResource SubtleButtonStyle}" Margin="0,0,8,0" Click="OnTestLabClick" />
+                    <Button x:Name="ToolbarRecoveryBtn" Content="🛟 パーティション復元" Style="{StaticResource SubtleButtonStyle}" Margin="0,0,12,0" Click="OnRecoveryClick" />
+
+                    <Rectangle Width="1" Height="24" Fill="{StaticResource CardBorderBrush}" Margin="0,0,12,0" />
+
+                    <Button x:Name="ToolbarUndoBtn" Content="↩️ 1つ戻す" Style="{StaticResource SubtleButtonStyle}" Margin="0,0,8,0" Click="OnUndoClick" />
+                    <Button x:Name="ToolbarApplyBtn" Content="✅ 適用 (0)" Style="{StaticResource AccentOrangeButtonStyle}" Click="OnApplyClick" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- Main Split Workspace -->
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="310" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Left Sidebar -->
+            <Border Grid.Column="0" Background="{StaticResource SidebarBgBrush}" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="0,0,1,0">
+                <DockPanel LastChildFill="True">
+                    <StackPanel DockPanel.Dock="Bottom" Margin="14,10,14,14">
+                        <Button Content="➕ テスト用仮想ディスクを作成" Style="{StaticResource SubtleButtonStyle}" Margin="0,0,0,8" Click="OnTestLabClick" />
+                        <Grid x:Name="SidebarApplyBar" Visibility="Collapsed">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Button Grid.Column="0" Content="すべて破棄" Style="{StaticResource SubtleButtonStyle}" Click="OnClearQueueClick" />
+                            <Button Grid.Column="2" Content="適用する" Style="{StaticResource AccentOrangeButtonStyle}" Click="OnApplyClick" />
+                        </Grid>
+                    </StackPanel>
+
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="12">
+                        <StackPanel>
+                            <TextBlock Text="接続中のドライブ・仮想ディスク" FontSize="12" FontWeight="Bold" Foreground="{StaticResource SecondaryTextBrush}" Margin="4,4,4,8" />
+
+                            <ListBox x:Name="DiskListBox"
+                                     Background="Transparent"
+                                     BorderThickness="0"
+                                     SelectionChanged="OnDiskSelectionChanged"
+                                     HorizontalContentAlignment="Stretch">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="#FFFFFF" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="10,9" Margin="0,0,0,6">
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding MediaName}" FontWeight="Bold" FontSize="13" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{Binding SubtitleText}" FontSize="11" Foreground="{StaticResource SecondaryTextBrush}" Margin="0,3,0,0" />
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+
+                            <StackPanel x:Name="SidebarPendingSection" Visibility="Collapsed" Margin="0,14,0,0">
+                                <TextBlock x:Name="SidebarPendingTitle" Text="適用待ちキュー (0件)" FontSize="12" FontWeight="Bold" Foreground="#C2410C" Margin="4,0,4,8" />
+                                <ItemsControl x:Name="PendingQueueList">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Background="#FFF7ED" BorderBrush="#FDBA74" BorderThickness="1" CornerRadius="8" Padding="10,7" Margin="0,0,0,6">
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding KindDisplay}" FontSize="11" FontWeight="Bold" Foreground="#C2410C" />
+                                                    <TextBlock Text="{Binding SummaryText}" FontSize="11" Foreground="{StaticResource SecondaryTextBrush}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+
+            <!-- Right Detail Content -->
+            <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" Padding="20">
+                <StackPanel MaxWidth="1120">
+                    <!-- Safety Banner -->
+                    <Border Background="#EFF6FF" BorderBrush="#BFDBFE" BorderThickness="1" CornerRadius="12" Padding="14,11" Margin="0,0,0,14">
+                        <DockPanel>
+                            <Border x:Name="PendingPillBadge" DockPanel.Dock="Right" Visibility="Collapsed" Background="#FFEDD5" BorderBrush="#FB923C" BorderThickness="1" CornerRadius="12" Padding="10,4" VerticalAlignment="Center">
+                                <TextBlock x:Name="PendingPillText" FontSize="12" FontWeight="Bold" Foreground="#C2410C" />
+                            </Border>
+
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="🛡️" FontSize="22" Margin="0,0,12,0" VerticalAlignment="Center" />
+                                <StackPanel>
+                                    <TextBlock Text="安全設計: 変更は保留キューに蓄積され、「適用」を押すまで実ディスクには書き込まれません" FontWeight="Bold" FontSize="13.5" Foreground="#1E3A8A" />
+                                    <TextBlock Text="操作を間違えても「1つ戻す」「すべて破棄」でやり直せます。Windows 起動システムドライブは誤消去防止のため自動ロックされます。" FontSize="11.5" Foreground="#3B82F6" Margin="0,2,0,0" />
+                                </StackPanel>
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+
+                    <!-- Info / Error Alert Strip -->
+                    <Border x:Name="AlertBanner" Visibility="Collapsed" CornerRadius="10" BorderThickness="1" Padding="12,9" Margin="0,0,0,14">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Content="閉じる" Style="{StaticResource SubtleButtonStyle}" Padding="10,4" Click="OnCloseAlertClick" />
+                            <TextBlock x:Name="AlertBannerText" VerticalAlignment="Center" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,12,0" />
+                        </DockPanel>
+                    </Border>
+
+                    <!-- Selected Disk Workspace -->
+                    <StackPanel x:Name="DiskWorkspacePanel">
+                        <!-- Disk Header Card -->
+                        <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,14">
+                            <DockPanel>
+                                <Button x:Name="DriveOpsButton" DockPanel.Dock="Right" Content="⚙️ ドライブ操作 ▾" Style="{StaticResource SubtleButtonStyle}" VerticalAlignment="Center" Click="OnDriveOpsClick">
+                                    <Button.ContextMenu>
+                                        <ContextMenu x:Name="DriveOpsMenu">
+                                            <MenuItem Header="パーティションテーブルをバックアップ (.kapm-ptbackup)..." Click="OnBackupTableClick" />
+                                            <MenuItem x:Name="MenuRestoreBackup" Header="バックアップからテーブルを復元 (.kapm-ptbackup)..." Click="OnRestoreBackupClick" />
+                                            <Separator />
+                                            <MenuItem x:Name="MenuInitGpt" Header="GPT 形式で初期化 (Windows 10/11・Mac 推奨)" Click="OnInitGptClick" />
+                                            <MenuItem x:Name="MenuInitMbr" Header="MBR 形式で初期化 (旧 Windows / USB 向け)" Click="OnInitMbrClick" />
+                                            <Separator />
+                                            <MenuItem x:Name="MenuToggleManualLock" Header="誤操作防止ロック (手動保護) を切り替え" Click="OnToggleManualLockClick" />
+                                            <MenuItem x:Name="MenuCorruptTest" Header="障害テスト: 仮想ディスクを破損させる..." Click="OnTestLabClick" />
+                                        </ContextMenu>
+                                    </Button.ContextMenu>
+                                </Button>
+
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock x:Name="DiskIconText" Text="💽" FontSize="30" Margin="0,0,14,0" VerticalAlignment="Center" />
+                                    <StackPanel>
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <TextBlock x:Name="DiskTitleText" FontSize="17" FontWeight="Bold" Margin="0,0,10,0" />
+                                            <Border x:Name="DiskSchemeBadge" CornerRadius="10" Padding="8,2" Margin="0,0,6,0" VerticalAlignment="Center">
+                                                <TextBlock x:Name="DiskSchemeBadgeText" FontSize="11" FontWeight="Bold" />
+                                            </Border>
+                                            <Border x:Name="DiskProtectionBadge" Visibility="Collapsed" CornerRadius="10" Padding="8,2" VerticalAlignment="Center">
+                                                <TextBlock x:Name="DiskProtectionBadgeText" FontSize="11" FontWeight="Bold" />
+                                            </Border>
+                                        </StackPanel>
+                                        <TextBlock x:Name="DiskMetaText" FontSize="12" Foreground="{StaticResource SecondaryTextBrush}" Margin="0,4,0,0" />
+                                        <TextBlock x:Name="DiskDiagnosticText" Visibility="Collapsed" FontSize="12" FontWeight="SemiBold" Foreground="#C2410C" Margin="0,4,0,0" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+
+                        <!-- Visual Partition Bar + Table Card -->
+                        <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,14">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,10">
+                                    <TextBlock DockPanel.Dock="Left" Text="ディスクレイアウト（変更後プレビュー）" FontSize="15" FontWeight="Bold" />
+                                    <TextBlock DockPanel.Dock="Right" Text="クリックでパーティションや空き領域を選択できます" FontSize="11.5" Foreground="{StaticResource SecondaryTextBrush}" VerticalAlignment="Center" />
+                                </DockPanel>
+
+                                <!-- Proportional Partition Bar -->
+                                <Grid x:Name="PartitionBarGrid" Height="86" Margin="0,0,0,12" />
+
+                                <!-- Partition Detail Table -->
+                                <ItemsControl x:Name="PartitionTableList" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Action Menu Card -->
+                        <Border Style="{StaticResource CardBorderStyle}">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,10">
+                                    <TextBlock DockPanel.Dock="Left" Text="かんたん操作メニュー" FontSize="15" FontWeight="Bold" />
+                                    <TextBlock x:Name="SelectedPartStatusText" DockPanel.Dock="Right" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource AccentBlueBrush}" VerticalAlignment="Center" />
+                                </DockPanel>
+
+                                <Border x:Name="LockedNoticeBanner" Visibility="Collapsed" Background="#FEF2F2" BorderBrush="#FECACA" BorderThickness="1" CornerRadius="8" Padding="12,9" Margin="0,0,0,12">
+                                    <TextBlock x:Name="LockedNoticeText" Foreground="#B91C1C" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                </Border>
+
+                                <UniformGrid Columns="4" Margin="-5">
+                                    <Button x:Name="BtnCreatePart" Style="{StaticResource ActionCardButtonStyle}" Margin="5" Click="OnCreatePartitionClick">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="➕" FontSize="20" Margin="0,0,10,0" VerticalAlignment="Center" />
+                                            <StackPanel>
+                                                <TextBlock Text="新規パーティション作成" FontWeight="Bold" FontSize="12.5" />
+                                                <TextBlock Text="未割り当て領域に作成" FontSize="11" Foreground="{StaticResource SecondaryTextBrush}" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Button>
+
+                                    <Button x:Name="BtnMoveResize" Style="{StaticResource ActionCardButtonStyle}" Margin="5" Click="OnMoveResizeClick">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="↔️" FontSize="20" Margin="0,0,10,0" VerticalAlignment="Center" />
+                                            <StackPanel>
+                                                <TextBlock Text="移動 / サイズ変更" FontWeight="Bold" FontSize="12.5" />
+                                                <TextBlock Text="位置の移動や容量を調整" FontSize="11" Foreground="{StaticResource SecondaryTextBrush}" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Button>
+
+                                    <Button x:Name="BtnFormat" Style="{StaticResource ActionCardButtonStyle}" Margin="5" Click="OnFormatClick">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="✨" FontSize="20" Margin="0,0,10,0" VerticalAlignment="Center" />
+                                            <StackPanel>
+                                                <TextBlock Text="フォーマット" FontWeight="Bold" FontSize="12.5" />
+                                                <TextBlock Text="NTFS / ExFAT / FAT32 / EXT3" FontSize="11" Foreground="{StaticResource SecondaryTextBrush}" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Button>
+
+                                    <Button x:Name="BtnRename" Style="{StaticResource ActionCardButtonStyle}" Margin="5" Click="OnRenameClick">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="🏷️" FontSize="20" Margin="0,0,10,0" VerticalAlignment="Center" />
+                                            <StackPanel>
+                                                <TextBlock Text="ラベル名を変更" FontWeight="Bold" FontSize="12.5" />
+                                                <TextBlock Text="ドライブ名を変更" FontSize="11" Foreground="{StaticResource SecondaryTextBrush}" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Button>
+
+                                    <Button x:Name="BtnDelete" Style="{StaticResource ActionCardButtonStyle}" Margin="5" Click="OnDeleteClick">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="🗑️" FontSize="20" Margin="0,0,10,0" VerticalAlignment="Center" />
+                                            <StackPanel>
+                                                <TextBlock Text="パーティション削除" FontWeight="Bold" FontSize="12.5" Foreground="#B91C1C" />
+                                                <TextBlock Text="領域を未割り当てへ戻す" FontSize="11" Foreground="{StaticResource SecondaryTextBrush}" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Button>
+
+                                    <Button x:Name="BtnBrowse" Style="{StaticResource ActionCardButtonStyle}" Margin="5" Click="OnBrowseFilesClick">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="📁" FontSize="20" Margin="0,0,10,0" VerticalAlignment="Center" />
+                                            <StackPanel>
+                                                <TextBlock Text="中身のファイルを閲覧" FontWeight="Bold" FontSize="12.5" />
+                                                <TextBlock Text="NTFS / EXT3 / FAT 救出" FontSize="11" Foreground="{StaticResource SecondaryTextBrush}" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Button>
+
+                                    <Button x:Name="BtnRecover" Style="{StaticResource ActionCardButtonStyle}" Margin="5" Click="OnRecoveryClick">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="🛟" FontSize="20" Margin="0,0,10,0" VerticalAlignment="Center" />
+                                            <StackPanel>
+                                                <TextBlock Text="紛失パーティション復元" FontWeight="Bold" FontSize="12.5" Foreground="#C2410C" />
+                                                <TextBlock Text="消えたMBR/GPTを自動復旧" FontSize="11" Foreground="{StaticResource SecondaryTextBrush}" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Button>
+                                </UniformGrid>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <!-- Empty State -->
+                    <Border x:Name="EmptyStatePanel" Visibility="Collapsed" Style="{StaticResource CardBorderStyle}" Padding="40">
+                        <StackPanel HorizontalAlignment="Center">
+                            <TextBlock Text="💽" FontSize="42" HorizontalAlignment="Center" Margin="0,0,10,10" />
+                            <TextBlock Text="ディスクが選択されていません" FontSize="16" FontWeight="Bold" HorizontalAlignment="Center" />
+                            <TextBlock Text="左のリストから外付けHDD/SSDまたはテスト用仮想ディスクを選択してください。" FontSize="12" Foreground="{StaticResource SecondaryTextBrush}" Margin="0,6,0,0" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </DockPanel>
+</Window>

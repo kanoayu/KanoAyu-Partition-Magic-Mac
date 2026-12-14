@@ -1,0 +1,55 @@
+<Window x:Class="KanoAyuPartitionMagic.Views.ApplyConfirmWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="保留中の操作をディスクへ適用"
+        Width="640" SizeToContent="Height"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner"
+        Style="{StaticResource FluentWindowStyle}">
+
+    <StackPanel Margin="20">
+        <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+            <TextBlock Text="🛡️" FontSize="28" Margin="0,0,12,0" VerticalAlignment="Center" />
+            <StackPanel>
+                <TextBlock Text="保留中の操作をディスクへ適用します" FontSize="18" FontWeight="Bold" />
+                <TextBlock Text="以下の順番で実際のディスク書き込みを実行します。実行前に内容をよくご確認ください。" FontSize="12" Foreground="{StaticResource SecondaryTextBrush}" />
+            </StackPanel>
+        </StackPanel>
+
+        <Border Style="{StaticResource CardBorderStyle}" Padding="10" Margin="0,0,0,12">
+            <ListBox x:Name="OpsListBox" Height="170" BorderThickness="0" Background="Transparent" HorizontalContentAlignment="Stretch">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <Border Background="#FFF7ED" BorderBrush="#FDBA74" BorderThickness="1" CornerRadius="8" Padding="10,7" Margin="0,0,0,6">
+                            <StackPanel>
+                                <TextBlock Text="{Binding KindDisplay}" FontWeight="Bold" FontSize="12.5" Foreground="#C2410C" />
+                                <TextBlock Text="{Binding SummaryText}" FontSize="12" Foreground="{StaticResource SecondaryTextBrush}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Border>
+
+        <CheckBox x:Name="BackupCheckBox" Content="適用前に現在のパーティションテーブルを自動バックアップする (.kapm-ptbackup)" IsChecked="True" Margin="0,0,0,8" FontWeight="SemiBold" />
+        <CheckBox x:Name="ConfirmRiskCheckBox" Content="上記の変更内容を確認し、ディスクへの書き込みを許可します" Margin="0,0,0,12" FontWeight="SemiBold" Checked="OnConfirmChanged" Unchecked="OnConfirmChanged" />
+
+        <Border x:Name="LogSection" Visibility="Collapsed" Style="{StaticResource CardBorderStyle}" Padding="10" Margin="0,0,0,12">
+            <StackPanel>
+                <TextBlock Text="実行ログ" FontWeight="Bold" FontSize="12.5" Margin="0,0,0,6" />
+                <ListBox x:Name="LogListBox" Height="110" BorderThickness="0" Background="#0F172A" Foreground="#E2E8F0" FontFamily="Consolas" FontSize="11.5">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding FormattedLine}" TextWrapping="Wrap" />
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </StackPanel>
+        </Border>
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button x:Name="CancelBtn" Content="キャンセル" Style="{StaticResource SubtleButtonStyle}" Margin="0,0,8,0" Click="OnCancelClick" />
+            <Button x:Name="ApplyNowBtn" Content="今すぐディスクへ適用" Style="{StaticResource AccentOrangeButtonStyle}" IsEnabled="False" Click="OnApplyNowClick" />
+        </StackPanel>
+    </StackPanel>
+</Window>

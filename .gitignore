@@ -12,3 +12,9 @@ Distribution/
 *.raw
 *.kapm-ptbackup
 .swiftpm/
+Win/**/bin/
+Win/**/obj/
+Win/Distribution/
+Win/.vs/
+*.vhd
+*.vhdx
