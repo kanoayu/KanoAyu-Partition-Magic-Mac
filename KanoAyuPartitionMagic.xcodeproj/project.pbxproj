@@ -23,13 +23,16 @@
 		7B544365F4AC663A4D6E2178 /* PartitionActionPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94AA7C72852DC760C760A80D /* PartitionActionPanel.swift */; };
 		91893753CA75821301F45F14 /* PartitionRecoveryEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8468617E978ED5D587E1395E /* PartitionRecoveryEngine.swift */; };
 		931BE441DEB1C005C5834E68 /* FileBrowserSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1C20856608285EA3E514A79 /* FileBrowserSheet.swift */; };
+		9340D9DFC339F773D47FD0C9 /* TouchIdHelperManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 676CCE8E3B404E198F4704EB /* TouchIdHelperManager.swift */; };
 		A822A8BB662EB3C0B10E0F5E /* ApplyConfirmSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 596977B673977A7605FB3744 /* ApplyConfirmSheet.swift */; };
 		AFCE8E54F6483B089622FA8F /* OperationExecutor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B0DB135451EEE3827892A6A /* OperationExecutor.swift */; };
 		BB9573F4608FB19D491FB765 /* PrivilegedHelperService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 610167ACC7D447B1E0FBEC6A /* PrivilegedHelperService.swift */; };
 		C5F2654E68952C21541AF1C6 /* MacDiskutilService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B034443A6D355DBF4980A360 /* MacDiskutilService.swift */; };
 		C8815575D6B54969C02231B9 /* DiskSidebarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8CB64CF0E8BA8F1754FDB613 /* DiskSidebarView.swift */; };
+		CF4B28D0A391FCB94253281D /* DiskPermissionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 279FB3FF32D27B5445FEC7AC /* DiskPermissionManager.swift */; };
 		D04C5069B7B4DD6C72416881 /* CreateMoveSheets.swift in Sources */ = {isa = PBXBuildFile; fileRef = E788DF979A325B4D406C0AAA /* CreateMoveSheets.swift */; };
 		EF179A2D129F9FAE83987613 /* MainEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8769BAF983CA16343DCE0BC8 /* MainEntry.swift */; };
+		EF22E461B8FAD7CAB68AC890 /* PermissionSetupSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA52379986062CEE3D38E64C /* PermissionSetupSheet.swift */; };
 		F4B2D64B20E42EB9D2B93A1C /* BinaryDataHelpers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5185F55DB21D5FAF8B00A50C /* BinaryDataHelpers.swift */; };
 		F4C0A6941ABCE5324959890C /* BlockMoverService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0FE56E9698A90B4BE014A30F /* BlockMoverService.swift */; };
 		F920DFB392A35CA60A620C74 /* RecoveryWizardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2BABE11C5DC68E5833DE3A4 /* RecoveryWizardView.swift */; };
@@ -53,6 +56,7 @@
 		14559B4A61C7C563726592B4 /* PartitionTableEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PartitionTableEngine.swift; sourceTree = "<group>"; };
 		1527B5C2BD25AD2EF18FE437 /* KanoAyuPartitionMagicTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = KanoAyuPartitionMagicTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		1F43CB51A2EF9E4D7A15BE29 /* PartitionEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PartitionEngineTests.swift; sourceTree = "<group>"; };
+		279FB3FF32D27B5445FEC7AC /* DiskPermissionManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiskPermissionManager.swift; sourceTree = "<group>"; };
 		3C3CDE37A34751CA8F2BE8C3 /* PartitionMagicApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PartitionMagicApp.swift; sourceTree = "<group>"; };
 		4B0DB135451EEE3827892A6A /* OperationExecutor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OperationExecutor.swift; sourceTree = "<group>"; };
 		4FA83AE656266C632E5AEEC6 /* KanoAyuPartitionMagic.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = KanoAyuPartitionMagic.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -60,6 +64,7 @@
 		596977B673977A7605FB3744 /* ApplyConfirmSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ApplyConfirmSheet.swift; sourceTree = "<group>"; };
 		5A28E6A1D3F6FCD297CC8333 /* PendingOperation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PendingOperation.swift; sourceTree = "<group>"; };
 		610167ACC7D447B1E0FBEC6A /* PrivilegedHelperService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrivilegedHelperService.swift; sourceTree = "<group>"; };
+		676CCE8E3B404E198F4704EB /* TouchIdHelperManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TouchIdHelperManager.swift; sourceTree = "<group>"; };
 		68322677426EDB7390988A9B /* DiskIOService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiskIOService.swift; sourceTree = "<group>"; };
 		8468617E978ED5D587E1395E /* PartitionRecoveryEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PartitionRecoveryEngine.swift; sourceTree = "<group>"; };
 		8769BAF983CA16343DCE0BC8 /* MainEntry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainEntry.swift; sourceTree = "<group>"; };
@@ -72,6 +77,7 @@
 		B8C558901331AC266C5022B3 /* RecoveryModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecoveryModels.swift; sourceTree = "<group>"; };
 		C1C20856608285EA3E514A79 /* FileBrowserSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileBrowserSheet.swift; sourceTree = "<group>"; };
 		C35B8CDB2C506ABC4690EEAE /* MainWorkspaceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainWorkspaceView.swift; sourceTree = "<group>"; };
+		CA52379986062CEE3D38E64C /* PermissionSetupSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PermissionSetupSheet.swift; sourceTree = "<group>"; };
 		D2BABE11C5DC68E5833DE3A4 /* RecoveryWizardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecoveryWizardView.swift; sourceTree = "<group>"; };
 		D81255FE35EF56E917681A42 /* FatExfatPreviewer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FatExfatPreviewer.swift; sourceTree = "<group>"; };
 		E788DF979A325B4D406C0AAA /* CreateMoveSheets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreateMoveSheets.swift; sourceTree = "<group>"; };
@@ -110,6 +116,7 @@
 				5185F55DB21D5FAF8B00A50C /* BinaryDataHelpers.swift */,
 				0FE56E9698A90B4BE014A30F /* BlockMoverService.swift */,
 				68322677426EDB7390988A9B /* DiskIOService.swift */,
+				279FB3FF32D27B5445FEC7AC /* DiskPermissionManager.swift */,
 				04B61A68EE5E641A31CB54B6 /* ExtFilesystemEngine.swift */,
 				D81255FE35EF56E917681A42 /* FatExfatPreviewer.swift */,
 				B034443A6D355DBF4980A360 /* MacDiskutilService.swift */,
@@ -118,6 +125,7 @@
 				8468617E978ED5D587E1395E /* PartitionRecoveryEngine.swift */,
 				14559B4A61C7C563726592B4 /* PartitionTableEngine.swift */,
 				610167ACC7D447B1E0FBEC6A /* PrivilegedHelperService.swift */,
+				676CCE8E3B404E198F4704EB /* TouchIdHelperManager.swift */,
 			);
 			path = Engine;
 			sourceTree = "<group>";
@@ -167,6 +175,7 @@
 				C35B8CDB2C506ABC4690EEAE /* MainWorkspaceView.swift */,
 				94AA7C72852DC760C760A80D /* PartitionActionPanel.swift */,
 				F83A3F6894B59B9B022C672D /* PartitionBarView.swift */,
+				CA52379986062CEE3D38E64C /* PermissionSetupSheet.swift */,
 				D2BABE11C5DC68E5833DE3A4 /* RecoveryWizardView.swift */,
 			);
 			path = Views;
@@ -281,6 +290,7 @@
 				FD6680855980B20667618789 /* DiskIOService.swift in Sources */,
 				06E5F1C107E38E8B99364859 /* DiskManagerViewModel.swift in Sources */,
 				5256AF4F8D29484DAFC4A07D /* DiskModels.swift in Sources */,
+				CF4B28D0A391FCB94253281D /* DiskPermissionManager.swift in Sources */,
 				C8815575D6B54969C02231B9 /* DiskSidebarView.swift in Sources */,
 				232EAB967EDFC583C4836B57 /* ExtFilesystemEngine.swift in Sources */,
 				3FD00190640003595C27C8EA /* FatExfatPreviewer.swift in Sources */,
@@ -296,9 +306,11 @@
 				91893753CA75821301F45F14 /* PartitionRecoveryEngine.swift in Sources */,
 				60868C5A82AB88F9081A0F9F /* PartitionTableEngine.swift in Sources */,
 				0750C13A9626DCD8277C18BB /* PendingOperation.swift in Sources */,
+				EF22E461B8FAD7CAB68AC890 /* PermissionSetupSheet.swift in Sources */,
 				BB9573F4608FB19D491FB765 /* PrivilegedHelperService.swift in Sources */,
 				24E035683C0EF5EC3DBE5D43 /* RecoveryModels.swift in Sources */,
 				F920DFB392A35CA60A620C74 /* RecoveryWizardView.swift in Sources */,
+				9340D9DFC339F773D47FD0C9 /* TouchIdHelperManager.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -382,7 +394,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_IDENTITY = "-";
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -397,7 +409,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.0.1;
+				MARKETING_VERSION = 1.0.2;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -443,7 +455,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_IDENTITY = "-";
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -464,7 +476,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.0.1;
+				MARKETING_VERSION = 1.0.2;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;

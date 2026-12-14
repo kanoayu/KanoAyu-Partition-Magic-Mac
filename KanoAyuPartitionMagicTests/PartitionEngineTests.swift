@@ -399,4 +399,21 @@ final class PartitionEngineTests: XCTestCase {
         XCTAssertEqual(backupCode, 0)
         XCTAssertTrue(FileManager.default.fileExists(atPath: backupOut.path))
     }
+
+    func testTccErrorTextAndTouchIdHelperTemplates() {
+        let err = DiskIOError.tccFullDiskAccessRequired(path: "/dev/rdisk99")
+        let desc = err.localizedDescription
+        XCTAssertTrue(desc.contains("[TCC_FDA_REQUIRED]"))
+        XCTAssertTrue(desc.contains("/dev/rdisk99"))
+
+        let sudoers = TouchIdHelperManager.buildSudoersRule(username: "testuser")
+        XCTAssertTrue(sudoers.contains("testuser ALL=(root) NOPASSWD: \(TouchIdHelperManager.helperPath)"))
+
+        let script = TouchIdHelperManager.buildHelperScript()
+        XCTAssertTrue(script.contains("HELPER_VERSION=\"\(TouchIdHelperManager.helperVersion)\""))
+        XCTAssertTrue(script.contains("--cli-rpc"))
+        XCTAssertTrue(script.contains("--cli-worker"))
+        XCTAssertTrue(script.contains("/tmp/kapm-rpc-"))
+        XCTAssertTrue(script.contains("/tmp/kapm-plan-"))
+    }
 }

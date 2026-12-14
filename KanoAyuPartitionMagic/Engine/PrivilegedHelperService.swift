@@ -225,16 +225,34 @@ enum PrivilegedHelperService {
         FileManager.default.createFile(atPath: respUrl.path, contents: Data())
         chmod(respUrl.path, 0o600)
 
-        let cmd = "\"\(escapeShellArg(execPath))\" --cli-rpc \"\(escapeShellArg(reqUrl.path))\" \"\(escapeShellArg(progUrl.path))\" \"\(escapeShellArg(respUrl.path))\" \"\(escapeShellArg(cancelUrl.path))\""
-        let script = "do shell script \"\(escapeForAppleScript(cmd))\" with administrator privileges"
-
+        let useTouchId = await TouchIdHelperManager.shared.refreshHelperState() == .installed
         let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
-        process.arguments = ["-e", script]
-
         let errPipe = Pipe()
         process.standardOutput = Pipe()
         process.standardError = errPipe
+
+        if useTouchId {
+            let policy: AuthReusePolicy = (request.command == .executeBatch) ? .requireFresh : .reuseRecent
+            let reason = rpcAuthReason(for: request.command)
+            try await TouchIdHelperManager.shared.verifyTouchId(reason: reason, policy: policy)
+
+            process.executableURL = URL(fileURLWithPath: "/usr/bin/sudo")
+            process.arguments = [
+                "-n",
+                TouchIdHelperManager.helperPath,
+                "rpc",
+                reqUrl.path,
+                progUrl.path,
+                respUrl.path,
+                cancelUrl.path
+            ]
+        } else {
+            let cmd = "\"\(escapeShellArg(execPath))\" --cli-rpc \"\(escapeShellArg(reqUrl.path))\" \"\(escapeShellArg(progUrl.path))\" \"\(escapeShellArg(respUrl.path))\" \"\(escapeShellArg(cancelUrl.path))\""
+            let script = "do shell script \"\(escapeForAppleScript(cmd))\" with administrator privileges"
+
+            process.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
+            process.arguments = ["-e", script]
+        }
 
         try process.run()
 
@@ -442,6 +460,16 @@ enum PrivilegedHelperService {
             FileManager.default.createFile(atPath: url.path, contents: Data())
         }
         chmod(url.path, 0o644)
+    }
+
+    private static func rpcAuthReason(for command: RpcCommand) -> String {
+        switch command {
+        case .scanRecovery: return "外付けドライブのパーティション復元スキャンを実行します"
+        case .listDir: return "ドライブ内のファイル一覧を読み取ります"
+        case .extractFile: return "ドライブからファイルを救出します"
+        case .exportBackup: return "パーティションテーブルのバックアップを作成します"
+        case .executeBatch: return "ディスクへのパーティション変更を適用します"
+        }
     }
 
     private static func escapeShellArg(_ value: String) -> String {

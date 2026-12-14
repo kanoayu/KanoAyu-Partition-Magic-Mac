@@ -389,13 +389,11 @@ final class DiskManagerViewModel: ObservableObject {
             )
 
             do {
-                try await Task.detached(priority: .userInitiated) {
-                    try OperationExecutor.executeBatch(plan: plan) { msg in
-                        Task { @MainActor [weak self] in
-                            self?.appendLog(msg, level: .info)
-                        }
+                try await OperationExecutor.executeBatch(plan: plan) { msg in
+                    Task { @MainActor [weak self] in
+                        self?.appendLog(msg, level: .info)
                     }
-                }.value
+                }
 
                 succeededDiskIds.insert(diskId)
             } catch {

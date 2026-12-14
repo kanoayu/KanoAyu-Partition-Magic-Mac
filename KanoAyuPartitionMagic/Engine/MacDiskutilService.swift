@@ -133,8 +133,9 @@ enum MacDiskutilService {
             let blockSize = (info["DeviceBlockSize"] as? NSNumber)?.uint32Value ?? 512
             let mediaName = (info["MediaName"] as? String) ?? (info["IORegistryEntryName"] as? String) ?? devId
             let busProtocol = (info["BusProtocol"] as? String) ?? "Disk"
+            let virtOrPhys = (info["VirtualOrPhysical"] as? String) ?? ""
 
-            if osInternal || totalSize == 0 { continue }
+            if osInternal || totalSize == 0 || virtOrPhys == "Virtual" || busProtocol == "Disk Image" { continue }
 
             let rawPartitions = (entry["Partitions"] as? [[String: Any]]) ?? []
             var parsedParts = buildPartitionsFromPlist(rawPartitions: rawPartitions, blockSize: blockSize)

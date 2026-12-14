@@ -14,7 +14,10 @@ struct RecoveryWizardView: View {
     @State private var scanError: String?
     @State private var previewCandidate: RecoveredCandidate?
     @State private var browsingCandidate: RecoveredCandidate?
+    @State private var showPermissionSetup = false
     @State private var scanTask: Task<Void, Never>?
+    @ObservedObject private var permManager = DiskPermissionManager.shared
+    @ObservedObject private var touchIdManager = TouchIdHelperManager.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -57,6 +60,9 @@ struct RecoveryWizardView: View {
                 healthNote: cand.note
             )
             FileBrowserSheet(disk: disk, partition: tempPart)
+        }
+        .sheet(isPresented: $showPermissionSetup) {
+            PermissionSetupSheet()
         }
     }
 
@@ -117,6 +123,35 @@ struct RecoveryWizardView: View {
                 .padding(8)
             }
 
+            if disk.targetKind == .physicalDisk {
+                GroupBox("3. 権限＆Touch ID 状態") {
+                    HStack(spacing: 12) {
+                        Label(
+                            permManager.hasFullDiskAccess ? "フルディスクアクセス: 許可済み" : "フルディスクアクセス: 未許可 (要設定)",
+                            systemImage: permManager.hasFullDiskAccess ? "checkmark.seal.fill" : "exclamationmark.triangle.fill"
+                        )
+                        .font(.caption.bold())
+                        .foregroundStyle(permManager.hasFullDiskAccess ? .green : .orange)
+
+                        Label(
+                            touchIdManager.installState == .installed ? "Touch ID: 有効" : "Touch ID: 未設定",
+                            systemImage: "touchid"
+                        )
+                        .font(.caption.bold())
+                        .foregroundStyle(touchIdManager.installState == .installed ? .green : .secondary)
+
+                        Spacer()
+
+                        Button("権限・Touch IDを設定...") {
+                            showPermissionSetup = true
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                    }
+                    .padding(6)
+                }
+            }
+
             Spacer()
         }
     }
@@ -142,11 +177,23 @@ struct RecoveryWizardView: View {
                     .foregroundStyle(.red)
                     .font(.callout)
 
-                Button("設定に戻る / 再試行") {
-                    step = 1
-                    scanError = nil
+                HStack(spacing: 10) {
+                    if err.contains("[TCC_FDA_REQUIRED]") || !permManager.hasFullDiskAccess {
+                        Button {
+                            showPermissionSetup = true
+                        } label: {
+                            Label("フルディスクアクセス・Touch ID を設定する...", systemImage: "lock.shield.fill")
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(.orange)
+                    }
+
+                    Button("設定に戻る / 再試行") {
+                        step = 1
+                        scanError = nil
+                    }
+                    .buttonStyle(.bordered)
                 }
-                .buttonStyle(.bordered)
             }
 
             Spacer()

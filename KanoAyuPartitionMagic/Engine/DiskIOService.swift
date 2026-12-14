@@ -9,6 +9,7 @@ enum AccessMode: Sendable {
 enum DiskIOError: LocalizedError {
     case openFailed(path: String, code: Int32)
     case permissionDenied(path: String)
+    case tccFullDiskAccessRequired(path: String)
     case readOnlyTarget
     case rangeExceeded(offset: UInt64, length: Int, total: UInt64)
     case readFailed(offset: UInt64, code: Int32)
@@ -21,6 +22,8 @@ enum DiskIOError: LocalizedError {
             return "デバイスを開けません: \(path) (errno \(code): \(String(cString: strerror(code))))"
         case let .permissionDenied(path):
             return "アクセス権限が不足しています: \(path)"
+        case let .tccFullDiskAccessRequired(path):
+            return "[TCC_FDA_REQUIRED] macOSのプライバシー保護により \(path) への直接アクセスがブロックされました。「システム設定 ＞ プライバシーとセキュリティ ＞ フルディスクアクセス」で『KanoAyu Partition Magic』をオンにしてください。"
         case .readOnlyTarget:
             return "読み取り専用モードのため書き込みできません。"
         case let .rangeExceeded(offset, length, total):
@@ -67,6 +70,9 @@ final class FileDiskIO: RandomAccessDiskIO {
 
         if descriptor < 0 {
             let err = errno
+            if err == EPERM && Darwin.geteuid() == 0 {
+                throw DiskIOError.tccFullDiskAccessRequired(path: path)
+            }
             if err == EACCES || err == EPERM {
                 throw DiskIOError.permissionDenied(path: path)
             }
@@ -207,6 +213,9 @@ final class FileDiskIO: RandomAccessDiskIO {
             if chunk < 0 {
                 let err = errno
                 if err == EINTR { continue }
+                if err == EPERM && Darwin.geteuid() == 0 {
+                    throw DiskIOError.tccFullDiskAccessRequired(path: path)
+                }
                 if err == EACCES || err == EPERM {
                     throw DiskIOError.permissionDenied(path: path)
                 }

@@ -22,7 +22,7 @@ enum OperationExecutor {
     static func executeBatch(
         plan: ExecutionBatchPlan,
         onLog: ((String) -> Void)? = nil
-    ) throws {
+    ) async throws {
         if plan.targetKind == .diskImage {
             try executeInProcess(plan: plan, onLog: onLog)
             return
@@ -32,7 +32,7 @@ enum OperationExecutor {
         try? MacDiskutilService.unmountDisk(bsdName: plan.bsdDiskName)
         onLog?("ディスク /dev/\(plan.bsdDiskName) のアンマウントを確認しました。")
 
-        let tempUrl = FileManager.default.temporaryDirectory
+        let tempUrl = URL(fileURLWithPath: "/tmp")
             .appendingPathComponent("kapm-plan-\(UUID().uuidString).json")
         let data = try JSONEncoder().encode(plan)
         try data.write(to: tempUrl, options: .atomic)
@@ -46,8 +46,23 @@ enum OperationExecutor {
             throw ExecutionPrivilegeError.workerFailed("実行バイナリパスが取得できません。")
         }
 
-        onLog?("管理者権限を要求しています...")
-        try runPrivilegedWorker(executablePath: execPath, planPath: tempUrl.path)
+        let useTouchId = await TouchIdHelperManager.shared.refreshHelperState() == .installed
+        if useTouchId {
+            onLog?("Touch ID で認証しています...")
+            try await TouchIdHelperManager.shared.verifyTouchId(
+                reason: "ディスクへのパーティション変更を適用します",
+                policy: .requireFresh
+            )
+            try await Task.detached(priority: .userInitiated) {
+                try runSudoWorker(planPath: tempUrl.path)
+            }.value
+        } else {
+            onLog?("管理者権限を要求しています...")
+            try await Task.detached(priority: .userInitiated) {
+                try runPrivilegedWorker(executablePath: execPath, planPath: tempUrl.path)
+            }.value
+        }
+
         _ = try? MacDiskutilService.runCommand("/usr/sbin/diskutil", args: ["mountDisk", "/dev/\(plan.bsdDiskName)"])
         onLog?("すべての保留操作が物理ディスクへ正常に適用されました。")
     }
@@ -449,6 +464,26 @@ enum OperationExecutor {
             try PartitionTableEngine.writeMbrTable(io: io, signature: sig, records: records)
         case .corruptedGpt, .uninitialized:
             try PartitionTableEngine.writeGptTable(io: io, diskGuid: UUID().uuidString.uppercased(), records: records)
+        }
+    }
+
+    private static func runSudoWorker(planPath: String) throws {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/sudo")
+        process.arguments = ["-n", TouchIdHelperManager.helperPath, "worker", planPath]
+
+        let errPipe = Pipe()
+        process.standardOutput = Pipe()
+        process.standardError = errPipe
+        process.standardInput = FileHandle.nullDevice
+
+        try process.run()
+        process.waitUntilExit()
+
+        if process.terminationStatus != 0 {
+            let errData = errPipe.fileHandleForReading.readDataToEndOfFile()
+            let errText = String(data: errData, encoding: .utf8) ?? ""
+            throw ExecutionPrivilegeError.workerFailed(errText.isEmpty ? "exit \(process.terminationStatus)" : errText)
         }
     }
 

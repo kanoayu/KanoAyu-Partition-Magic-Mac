@@ -8,7 +8,7 @@ echo "================================================================="
 echo "  KanoAyu Partition Magic for Mac - Release Build & Packaging"
 echo "================================================================="
 
-APP_VERSION="1.0.1"
+APP_VERSION="1.0.2"
 APP_NAME="KanoAyu Partition Magic.app"
 
 echo ">>> [1/5] Generating Xcode project & running XCTest suite..."
@@ -40,7 +40,7 @@ ditto "$BUILT_APP" "$RELEASE_APP"
 
 echo ">>> [3/5] Verifying Universal Binary, Code Signature, and String Hygiene..."
 lipo -info "$RELEASE_APP/Contents/MacOS/KanoAyuPartitionMagic"
-codesign -s - --force --deep "$RELEASE_APP"
+codesign -s - --force --deep --identifier com.kanoayu.partitionmagic "$RELEASE_APP"
 codesign --verify --deep --strict "$RELEASE_APP"
 
 python3 - "$RELEASE_APP/Contents/MacOS/KanoAyuPartitionMagic" "$ROOT_DIR" << 'PYEOF'

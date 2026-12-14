@@ -7,6 +7,9 @@ private enum AlertKind {
 
 struct MainWorkspaceView: View {
     @ObservedObject var vm: DiskManagerViewModel
+    @ObservedObject private var permManager = DiskPermissionManager.shared
+    @ObservedObject private var touchIdManager = TouchIdHelperManager.shared
+    @State private var showPermissionSheet = false
 
     var body: some View {
         NavigationSplitView {
@@ -35,6 +38,15 @@ struct MainWorkspaceView: View {
                     Label("パーティション復元", systemImage: "lifepreserver.fill")
                 }
                 .disabled(vm.selectedDisk == nil)
+
+                Button {
+                    showPermissionSheet = true
+                } label: {
+                    Label(
+                        touchIdManager.installState == .installed ? "Touch ID 有効" : "権限・Touch ID",
+                        systemImage: touchIdManager.installState == .installed ? "touchid" : "lock.shield"
+                    )
+                }
 
                 Divider()
 
@@ -91,12 +103,19 @@ struct MainWorkspaceView: View {
         .sheet(isPresented: $vm.showTestLabSheet) {
             TestLabSheet(vm: vm)
         }
+        .sheet(isPresented: $showPermissionSheet) {
+            PermissionSetupSheet()
+        }
     }
 
     @ViewBuilder
     private var detailContent: some View {
         VStack(spacing: 14) {
             safetyTopBanner
+
+            if !permManager.hasFullDiskAccess {
+                permissionWarningBanner
+            }
 
             if let err = vm.bannerError {
                 alertStrip(text: err, kind: .error) {
@@ -160,6 +179,33 @@ struct MainWorkspaceView: View {
         }
         .padding(12)
         .background(Color.blue.opacity(0.08))
+        .clipShape(RoundedRectangle(cornerRadius: 12))
+    }
+
+    private var permissionWarningBanner: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "exclamationmark.lock.fill")
+                .font(.title3)
+                .foregroundStyle(.orange)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text("外付けHDD/SSDの復元スキャンやファイル救出には「フルディスクアクセス」が必要です")
+                    .font(.callout.bold())
+                Text("macOS の制限により、未許可のまま物理ドライブ (/dev/rdiskX) へアクセスすると「アクセス権限不足」になります。右のボタンから設定と Touch ID 登録を行ってください。")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            Spacer()
+
+            Button("設定＆Touch IDを有効化...") {
+                showPermissionSheet = true
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(.orange)
+        }
+        .padding(12)
+        .background(Color.orange.opacity(0.12))
         .clipShape(RoundedRectangle(cornerRadius: 12))
     }
 
