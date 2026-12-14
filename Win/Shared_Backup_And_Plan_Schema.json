@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "KanoAyu Partition Magic Cross-Platform Plan & Backup Schema v1.0",
+  "type": "object",
+  "properties": {
+    "PtBackupArchive": {
+      "type": "object",
+      "required": [
+        "schemaVersion",
+        "createdAtIso",
+        "sourceIdentifier",
+        "totalSizeBytes",
+        "logicalBlockSize",
+        "headOffsetBytes",
+        "headBase64",
+        "tailOffsetBytes",
+        "tailBase64"
+      ],
+      "properties": {
+        "schemaVersion": { "type": "string", "const": "1.0" },
+        "createdAtIso": { "type": "string", "format": "date-time" },
+        "sourceIdentifier": { "type": "string" },
+        "totalSizeBytes": { "type": "integer", "minimum": 512 },
+        "logicalBlockSize": { "type": "integer", "enum": [512, 4096] },
+        "headOffsetBytes": { "type": "integer", "const": 0 },
+        "headBase64": { "type": "string" },
+        "tailOffsetBytes": { "type": "integer", "minimum": 0 },
+        "tailBase64": { "type": "string" }
+      }
+    },
+    "ExecutionBatchPlan": {
+      "type": "object",
+      "required": [
+        "schemaVersion",
+        "createdAtIso",
+        "diskId",
+        "targetKind",
+        "rawDevicePath",
+        "bsdDiskName",
+        "totalDiskBytes",
+        "logicalBlockSize",
+        "operations"
+      ],
+      "properties": {
+        "schemaVersion": { "type": "string", "const": "1.0" },
+        "createdAtIso": { "type": "string", "format": "date-time" },
+        "diskId": { "type": "string" },
+        "targetKind": { "type": "string", "enum": ["physicalDisk", "diskImage"] },
+        "rawDevicePath": { "type": "string" },
+        "bsdDiskName": { "type": "string" },
+        "totalDiskBytes": { "type": "integer" },
+        "logicalBlockSize": { "type": "integer" },
+        "backupFilePath": { "type": ["string", "null"] },
+        "operations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "diskId", "kind", "summaryText"],
+            "properties": {
+              "id": { "type": "string" },
+              "diskId": { "type": "string" },
+              "kind": { "type": "string" },
+              "summaryText": { "type": "string" },
+              "targetStartBytes": { "type": ["integer", "null"] },
+              "targetSizeBytes": { "type": ["integer", "null"] },
+              "newStartBytes": { "type": ["integer", "null"] },
+              "newSizeBytes": { "type": ["integer", "null"] },
+              "newLabel": { "type": ["string", "null"] },
+              "newFilesystem": { "type": ["string", "null"] },
+              "newTableScheme": { "type": ["string", "null"] }
+            }
+          }
+        }
+      }
+    }
+  }
+}

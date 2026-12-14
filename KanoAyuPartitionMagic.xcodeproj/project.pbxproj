@@ -1,0 +1,542 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		05217278653E709B7782506E /* PartitionMagicApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C3CDE37A34751CA8F2BE8C3 /* PartitionMagicApp.swift */; };
+		06E5F1C107E38E8B99364859 /* DiskManagerViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7A175F091B41115A85417C4 /* DiskManagerViewModel.swift */; };
+		0750C13A9626DCD8277C18BB /* PendingOperation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A28E6A1D3F6FCD297CC8333 /* PendingOperation.swift */; };
+		15551BE8EBA1F6F2CD942AC3 /* MainWorkspaceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C35B8CDB2C506ABC4690EEAE /* MainWorkspaceView.swift */; };
+		232EAB967EDFC583C4836B57 /* ExtFilesystemEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04B61A68EE5E641A31CB54B6 /* ExtFilesystemEngine.swift */; };
+		24E035683C0EF5EC3DBE5D43 /* RecoveryModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8C558901331AC266C5022B3 /* RecoveryModels.swift */; };
+		3FD00190640003595C27C8EA /* FatExfatPreviewer.swift in Sources */ = {isa = PBXBuildFile; fileRef = D81255FE35EF56E917681A42 /* FatExfatPreviewer.swift */; };
+		5256AF4F8D29484DAFC4A07D /* DiskModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = F159B749B2B0763AC8415370 /* DiskModels.swift */; };
+		5BE788F8C56289D6FBE7F6EA /* PartitionBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F83A3F6894B59B9B022C672D /* PartitionBarView.swift */; };
+		60868C5A82AB88F9081A0F9F /* PartitionTableEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14559B4A61C7C563726592B4 /* PartitionTableEngine.swift */; };
+		60E60F52331152D611175DA9 /* NtfsFilesystemEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 101BDA9E87D7FBC5AB1C0234 /* NtfsFilesystemEngine.swift */; };
+		63EEAB8297A3D852EFAC9D9B /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B4DBB110441A432612A26120 /* Assets.xcassets */; };
+		74F305B033AD0D97E0DA90C2 /* PartitionEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F43CB51A2EF9E4D7A15BE29 /* PartitionEngineTests.swift */; };
+		7B544365F4AC663A4D6E2178 /* PartitionActionPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94AA7C72852DC760C760A80D /* PartitionActionPanel.swift */; };
+		91893753CA75821301F45F14 /* PartitionRecoveryEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8468617E978ED5D587E1395E /* PartitionRecoveryEngine.swift */; };
+		931BE441DEB1C005C5834E68 /* FileBrowserSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1C20856608285EA3E514A79 /* FileBrowserSheet.swift */; };
+		A822A8BB662EB3C0B10E0F5E /* ApplyConfirmSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 596977B673977A7605FB3744 /* ApplyConfirmSheet.swift */; };
+		AFCE8E54F6483B089622FA8F /* OperationExecutor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B0DB135451EEE3827892A6A /* OperationExecutor.swift */; };
+		C5F2654E68952C21541AF1C6 /* MacDiskutilService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B034443A6D355DBF4980A360 /* MacDiskutilService.swift */; };
+		C8815575D6B54969C02231B9 /* DiskSidebarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8CB64CF0E8BA8F1754FDB613 /* DiskSidebarView.swift */; };
+		D04C5069B7B4DD6C72416881 /* CreateMoveSheets.swift in Sources */ = {isa = PBXBuildFile; fileRef = E788DF979A325B4D406C0AAA /* CreateMoveSheets.swift */; };
+		EF179A2D129F9FAE83987613 /* MainEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8769BAF983CA16343DCE0BC8 /* MainEntry.swift */; };
+		F4B2D64B20E42EB9D2B93A1C /* BinaryDataHelpers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5185F55DB21D5FAF8B00A50C /* BinaryDataHelpers.swift */; };
+		F4C0A6941ABCE5324959890C /* BlockMoverService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0FE56E9698A90B4BE014A30F /* BlockMoverService.swift */; };
+		F920DFB392A35CA60A620C74 /* RecoveryWizardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2BABE11C5DC68E5833DE3A4 /* RecoveryWizardView.swift */; };
+		FD6680855980B20667618789 /* DiskIOService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68322677426EDB7390988A9B /* DiskIOService.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		647F5623B94AA94D6475291E /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 545C61812542B0002613D925 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 62F48C9C737DA0A9812DDA07;
+			remoteInfo = KanoAyuPartitionMagic;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		04B61A68EE5E641A31CB54B6 /* ExtFilesystemEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExtFilesystemEngine.swift; sourceTree = "<group>"; };
+		0FE56E9698A90B4BE014A30F /* BlockMoverService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BlockMoverService.swift; sourceTree = "<group>"; };
+		101BDA9E87D7FBC5AB1C0234 /* NtfsFilesystemEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NtfsFilesystemEngine.swift; sourceTree = "<group>"; };
+		14559B4A61C7C563726592B4 /* PartitionTableEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PartitionTableEngine.swift; sourceTree = "<group>"; };
+		1527B5C2BD25AD2EF18FE437 /* KanoAyuPartitionMagicTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = KanoAyuPartitionMagicTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		1F43CB51A2EF9E4D7A15BE29 /* PartitionEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PartitionEngineTests.swift; sourceTree = "<group>"; };
+		3C3CDE37A34751CA8F2BE8C3 /* PartitionMagicApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PartitionMagicApp.swift; sourceTree = "<group>"; };
+		4B0DB135451EEE3827892A6A /* OperationExecutor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OperationExecutor.swift; sourceTree = "<group>"; };
+		4FA83AE656266C632E5AEEC6 /* KanoAyuPartitionMagic.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = KanoAyuPartitionMagic.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		5185F55DB21D5FAF8B00A50C /* BinaryDataHelpers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BinaryDataHelpers.swift; sourceTree = "<group>"; };
+		596977B673977A7605FB3744 /* ApplyConfirmSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ApplyConfirmSheet.swift; sourceTree = "<group>"; };
+		5A28E6A1D3F6FCD297CC8333 /* PendingOperation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PendingOperation.swift; sourceTree = "<group>"; };
+		68322677426EDB7390988A9B /* DiskIOService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiskIOService.swift; sourceTree = "<group>"; };
+		8468617E978ED5D587E1395E /* PartitionRecoveryEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PartitionRecoveryEngine.swift; sourceTree = "<group>"; };
+		8769BAF983CA16343DCE0BC8 /* MainEntry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainEntry.swift; sourceTree = "<group>"; };
+		8CB64CF0E8BA8F1754FDB613 /* DiskSidebarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiskSidebarView.swift; sourceTree = "<group>"; };
+		94AA7C72852DC760C760A80D /* PartitionActionPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PartitionActionPanel.swift; sourceTree = "<group>"; };
+		9D5E41DACB42746A08EB18A1 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		B034443A6D355DBF4980A360 /* MacDiskutilService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacDiskutilService.swift; sourceTree = "<group>"; };
+		B4DBB110441A432612A26120 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		B7A175F091B41115A85417C4 /* DiskManagerViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiskManagerViewModel.swift; sourceTree = "<group>"; };
+		B8C558901331AC266C5022B3 /* RecoveryModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecoveryModels.swift; sourceTree = "<group>"; };
+		C1C20856608285EA3E514A79 /* FileBrowserSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileBrowserSheet.swift; sourceTree = "<group>"; };
+		C35B8CDB2C506ABC4690EEAE /* MainWorkspaceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainWorkspaceView.swift; sourceTree = "<group>"; };
+		D2BABE11C5DC68E5833DE3A4 /* RecoveryWizardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecoveryWizardView.swift; sourceTree = "<group>"; };
+		D81255FE35EF56E917681A42 /* FatExfatPreviewer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FatExfatPreviewer.swift; sourceTree = "<group>"; };
+		E788DF979A325B4D406C0AAA /* CreateMoveSheets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreateMoveSheets.swift; sourceTree = "<group>"; };
+		F159B749B2B0763AC8415370 /* DiskModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiskModels.swift; sourceTree = "<group>"; };
+		F83A3F6894B59B9B022C672D /* PartitionBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PartitionBarView.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		23AA53570CA4F9974DB351C5 /* KanoAyuPartitionMagic */ = {
+			isa = PBXGroup;
+			children = (
+				B4DBB110441A432612A26120 /* Assets.xcassets */,
+				9D5E41DACB42746A08EB18A1 /* Info.plist */,
+				A5290938E5D163A5E25B7E76 /* App */,
+				89751618E655731E5B198C66 /* Engine */,
+				360248951DB349E17C131366 /* Models */,
+				9BB846B22BE940981E674D29 /* ViewModels */,
+				CDD5B8A0EC52486C5007D9C1 /* Views */,
+			);
+			path = KanoAyuPartitionMagic;
+			sourceTree = "<group>";
+		};
+		360248951DB349E17C131366 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				F159B749B2B0763AC8415370 /* DiskModels.swift */,
+				5A28E6A1D3F6FCD297CC8333 /* PendingOperation.swift */,
+				B8C558901331AC266C5022B3 /* RecoveryModels.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		89751618E655731E5B198C66 /* Engine */ = {
+			isa = PBXGroup;
+			children = (
+				5185F55DB21D5FAF8B00A50C /* BinaryDataHelpers.swift */,
+				0FE56E9698A90B4BE014A30F /* BlockMoverService.swift */,
+				68322677426EDB7390988A9B /* DiskIOService.swift */,
+				04B61A68EE5E641A31CB54B6 /* ExtFilesystemEngine.swift */,
+				D81255FE35EF56E917681A42 /* FatExfatPreviewer.swift */,
+				B034443A6D355DBF4980A360 /* MacDiskutilService.swift */,
+				101BDA9E87D7FBC5AB1C0234 /* NtfsFilesystemEngine.swift */,
+				4B0DB135451EEE3827892A6A /* OperationExecutor.swift */,
+				8468617E978ED5D587E1395E /* PartitionRecoveryEngine.swift */,
+				14559B4A61C7C563726592B4 /* PartitionTableEngine.swift */,
+			);
+			path = Engine;
+			sourceTree = "<group>";
+		};
+		8E9193696A6995DA8B63B268 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				4FA83AE656266C632E5AEEC6 /* KanoAyuPartitionMagic.app */,
+				1527B5C2BD25AD2EF18FE437 /* KanoAyuPartitionMagicTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		96E40792A689AD00520261D3 = {
+			isa = PBXGroup;
+			children = (
+				23AA53570CA4F9974DB351C5 /* KanoAyuPartitionMagic */,
+				F318FDA5065F3E47AE0FFA1E /* KanoAyuPartitionMagicTests */,
+				8E9193696A6995DA8B63B268 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		9BB846B22BE940981E674D29 /* ViewModels */ = {
+			isa = PBXGroup;
+			children = (
+				B7A175F091B41115A85417C4 /* DiskManagerViewModel.swift */,
+			);
+			path = ViewModels;
+			sourceTree = "<group>";
+		};
+		A5290938E5D163A5E25B7E76 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				8769BAF983CA16343DCE0BC8 /* MainEntry.swift */,
+				3C3CDE37A34751CA8F2BE8C3 /* PartitionMagicApp.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		CDD5B8A0EC52486C5007D9C1 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				596977B673977A7605FB3744 /* ApplyConfirmSheet.swift */,
+				E788DF979A325B4D406C0AAA /* CreateMoveSheets.swift */,
+				8CB64CF0E8BA8F1754FDB613 /* DiskSidebarView.swift */,
+				C1C20856608285EA3E514A79 /* FileBrowserSheet.swift */,
+				C35B8CDB2C506ABC4690EEAE /* MainWorkspaceView.swift */,
+				94AA7C72852DC760C760A80D /* PartitionActionPanel.swift */,
+				F83A3F6894B59B9B022C672D /* PartitionBarView.swift */,
+				D2BABE11C5DC68E5833DE3A4 /* RecoveryWizardView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		F318FDA5065F3E47AE0FFA1E /* KanoAyuPartitionMagicTests */ = {
+			isa = PBXGroup;
+			children = (
+				1F43CB51A2EF9E4D7A15BE29 /* PartitionEngineTests.swift */,
+			);
+			path = KanoAyuPartitionMagicTests;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		62F48C9C737DA0A9812DDA07 /* KanoAyuPartitionMagic */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C8375BC671CBC9B3608A4E1B /* Build configuration list for PBXNativeTarget "KanoAyuPartitionMagic" */;
+			buildPhases = (
+				E772BB083A843EEB75A78144 /* Sources */,
+				131531646F183AE25BFA592F /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = KanoAyuPartitionMagic;
+			packageProductDependencies = (
+			);
+			productName = KanoAyuPartitionMagic;
+			productReference = 4FA83AE656266C632E5AEEC6 /* KanoAyuPartitionMagic.app */;
+			productType = "com.apple.product-type.application";
+		};
+		E742E166B274866334B4CA6C /* KanoAyuPartitionMagicTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5BF41E783E020F3B7D38C1C1 /* Build configuration list for PBXNativeTarget "KanoAyuPartitionMagicTests" */;
+			buildPhases = (
+				CC150D13A5AEC8053F8EB34A /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				0107228E32B7E03F51854812 /* PBXTargetDependency */,
+			);
+			name = KanoAyuPartitionMagicTests;
+			packageProductDependencies = (
+			);
+			productName = KanoAyuPartitionMagicTests;
+			productReference = 1527B5C2BD25AD2EF18FE437 /* KanoAyuPartitionMagicTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		545C61812542B0002613D925 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+				};
+			};
+			buildConfigurationList = 0FF18F81CF136F918695D00B /* Build configuration list for PBXProject "KanoAyuPartitionMagic" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 96E40792A689AD00520261D3;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 8E9193696A6995DA8B63B268 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				62F48C9C737DA0A9812DDA07 /* KanoAyuPartitionMagic */,
+				E742E166B274866334B4CA6C /* KanoAyuPartitionMagicTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		131531646F183AE25BFA592F /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				63EEAB8297A3D852EFAC9D9B /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		CC150D13A5AEC8053F8EB34A /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				74F305B033AD0D97E0DA90C2 /* PartitionEngineTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E772BB083A843EEB75A78144 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A822A8BB662EB3C0B10E0F5E /* ApplyConfirmSheet.swift in Sources */,
+				F4B2D64B20E42EB9D2B93A1C /* BinaryDataHelpers.swift in Sources */,
+				F4C0A6941ABCE5324959890C /* BlockMoverService.swift in Sources */,
+				D04C5069B7B4DD6C72416881 /* CreateMoveSheets.swift in Sources */,
+				FD6680855980B20667618789 /* DiskIOService.swift in Sources */,
+				06E5F1C107E38E8B99364859 /* DiskManagerViewModel.swift in Sources */,
+				5256AF4F8D29484DAFC4A07D /* DiskModels.swift in Sources */,
+				C8815575D6B54969C02231B9 /* DiskSidebarView.swift in Sources */,
+				232EAB967EDFC583C4836B57 /* ExtFilesystemEngine.swift in Sources */,
+				3FD00190640003595C27C8EA /* FatExfatPreviewer.swift in Sources */,
+				931BE441DEB1C005C5834E68 /* FileBrowserSheet.swift in Sources */,
+				C5F2654E68952C21541AF1C6 /* MacDiskutilService.swift in Sources */,
+				EF179A2D129F9FAE83987613 /* MainEntry.swift in Sources */,
+				15551BE8EBA1F6F2CD942AC3 /* MainWorkspaceView.swift in Sources */,
+				60E60F52331152D611175DA9 /* NtfsFilesystemEngine.swift in Sources */,
+				AFCE8E54F6483B089622FA8F /* OperationExecutor.swift in Sources */,
+				7B544365F4AC663A4D6E2178 /* PartitionActionPanel.swift in Sources */,
+				5BE788F8C56289D6FBE7F6EA /* PartitionBarView.swift in Sources */,
+				05217278653E709B7782506E /* PartitionMagicApp.swift in Sources */,
+				91893753CA75821301F45F14 /* PartitionRecoveryEngine.swift in Sources */,
+				60868C5A82AB88F9081A0F9F /* PartitionTableEngine.swift in Sources */,
+				0750C13A9626DCD8277C18BB /* PendingOperation.swift in Sources */,
+				24E035683C0EF5EC3DBE5D43 /* RecoveryModels.swift in Sources */,
+				F920DFB392A35CA60A620C74 /* RecoveryWizardView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		0107228E32B7E03F51854812 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 62F48C9C737DA0A9812DDA07 /* KanoAyuPartitionMagic */;
+			targetProxy = 647F5623B94AA94D6475291E /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		2C7644431C27D2664081AE66 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				COMBINE_HIDPI_IMAGES = YES;
+				EXECUTABLE_NAME = KanoAyuPartitionMagic;
+				INFOPLIST_FILE = KanoAyuPartitionMagic/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.kanoayu.partitionmagic;
+				PRODUCT_NAME = "KanoAyu Partition Magic";
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		2EBAB7E1B5B8EA82C28223CB /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.kanoayu.partitionmagic.tests;
+				SDKROOT = macosx;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/KanoAyu Partition Magic.app/Contents/MacOS/KanoAyuPartitionMagic";
+			};
+			name = Release;
+		};
+		89A9B93941AB27EBB7B24E26 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_IDENTITY = "-";
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.0.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.10;
+			};
+			name = Release;
+		};
+		8E792702B6A103E6C4BED3D8 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_IDENTITY = "-";
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.0.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.10;
+			};
+			name = Debug;
+		};
+		AB4BA5B6DD227A11981E9947 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.kanoayu.partitionmagic.tests;
+				SDKROOT = macosx;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/KanoAyu Partition Magic.app/Contents/MacOS/KanoAyuPartitionMagic";
+			};
+			name = Debug;
+		};
+		C36913C730F4B162428CA004 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				COMBINE_HIDPI_IMAGES = YES;
+				EXECUTABLE_NAME = KanoAyuPartitionMagic;
+				INFOPLIST_FILE = KanoAyuPartitionMagic/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.kanoayu.partitionmagic;
+				PRODUCT_NAME = "KanoAyu Partition Magic";
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		0FF18F81CF136F918695D00B /* Build configuration list for PBXProject "KanoAyuPartitionMagic" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				8E792702B6A103E6C4BED3D8 /* Debug */,
+				89A9B93941AB27EBB7B24E26 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		5BF41E783E020F3B7D38C1C1 /* Build configuration list for PBXNativeTarget "KanoAyuPartitionMagicTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AB4BA5B6DD227A11981E9947 /* Debug */,
+				2EBAB7E1B5B8EA82C28223CB /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		C8375BC671CBC9B3608A4E1B /* Build configuration list for PBXNativeTarget "KanoAyuPartitionMagic" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				2C7644431C27D2664081AE66 /* Debug */,
+				C36913C730F4B162428CA004 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 545C61812542B0002613D925 /* Project object */;
+}

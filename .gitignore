@@ -1,0 +1,14 @@
+.DS_Store
+._*
+*.log
+*.tmp
+build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+Release/
+Distribution/
+*.img
+*.raw
+*.kapm-ptbackup
+.swiftpm/
