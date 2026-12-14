@@ -2,37 +2,37 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="KanoAyu Partition Magic for Windows v1.0.0"
-        Width="1280" Height="820"
-        MinWidth="1024" MinHeight="680"
-        WindowStartupLocation="CenterScreen"
+        Width="1120" Height="620"
+        MinWidth="900" MinHeight="520"
+        WindowStartupLocation="Manual"
         Style="{StaticResource FluentWindowStyle}">
 
     <DockPanel LastChildFill="True">
         <!-- Top Fluent Toolbar -->
-        <Border DockPanel.Dock="Top" Background="#FFFFFF" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="0,0,0,1" Padding="16,10">
+        <Border DockPanel.Dock="Top" Background="#FFFFFF" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="0,0,0,1" Padding="12,8">
             <DockPanel LastChildFill="False">
                 <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center">
-                    <Image Source="/Assets/AppLogo.png" Width="28" Height="28" Margin="0,0,10,0" />
+                    <Image Source="/Assets/AppLogo.png" Width="26" Height="26" Margin="0,0,8,0" />
                     <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="KanoAyu Partition Magic" FontSize="15" FontWeight="Bold" />
-                        <TextBlock Text="for Windows v1.0.0" FontSize="11" Foreground="{StaticResource SecondaryTextBrush}" />
+                        <TextBlock Text="KanoAyu Partition Magic" FontSize="14" FontWeight="Bold" />
+                        <TextBlock Text="for Windows v1.0.0" FontSize="10.5" Foreground="{StaticResource SecondaryTextBrush}" />
                     </StackPanel>
                 </StackPanel>
 
                 <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
-                    <Border x:Name="PrivilegeBadge" CornerRadius="12" Padding="10,4" Margin="0,0,12,0" VerticalAlignment="Center">
+                    <Border x:Name="PrivilegeBadge" CornerRadius="10" Padding="8,3" Margin="0,0,8,0" VerticalAlignment="Center">
                         <TextBlock x:Name="PrivilegeText" FontSize="11" FontWeight="SemiBold" />
                     </Border>
 
-                    <Button Content="🔄 再スキャン" Style="{StaticResource SubtleButtonStyle}" Margin="0,0,8,0" Click="OnRefreshClick" />
-                    <Button Content="📂 仮想ディスクを開く" Style="{StaticResource SubtleButtonStyle}" Margin="0,0,8,0" Click="OnOpenImageClick" />
-                    <Button Content="🧪 テストラボ" Style="{StaticResource SubtleButtonStyle}" Margin="0,0,8,0" Click="OnTestLabClick" />
-                    <Button x:Name="ToolbarRecoveryBtn" Content="🛟 パーティション復元" Style="{StaticResource SubtleButtonStyle}" Margin="0,0,12,0" Click="OnRecoveryClick" />
+                    <Button Content="🔄 再スキャン" Style="{StaticResource SubtleButtonStyle}" Padding="10,5" Margin="0,0,6,0" Click="OnRefreshClick" />
+                    <Button Content="📂 仮想ディスク" Style="{StaticResource SubtleButtonStyle}" Padding="10,5" Margin="0,0,6,0" Click="OnOpenImageClick" />
+                    <Button Content="🧪 テストラボ" Style="{StaticResource SubtleButtonStyle}" Padding="10,5" Margin="0,0,6,0" Click="OnTestLabClick" />
+                    <Button x:Name="ToolbarRecoveryBtn" Content="🛟 復元" Style="{StaticResource SubtleButtonStyle}" Padding="10,5" Margin="0,0,8,0" Click="OnRecoveryClick" />
 
-                    <Rectangle Width="1" Height="24" Fill="{StaticResource CardBorderBrush}" Margin="0,0,12,0" />
+                    <Rectangle Width="1" Height="22" Fill="{StaticResource CardBorderBrush}" Margin="0,0,8,0" />
 
-                    <Button x:Name="ToolbarUndoBtn" Content="↩️ 1つ戻す" Style="{StaticResource SubtleButtonStyle}" Margin="0,0,8,0" Click="OnUndoClick" />
-                    <Button x:Name="ToolbarApplyBtn" Content="✅ 適用 (0)" Style="{StaticResource AccentOrangeButtonStyle}" Click="OnApplyClick" />
+                    <Button x:Name="ToolbarUndoBtn" Content="↩️ 戻す" Style="{StaticResource SubtleButtonStyle}" Padding="10,5" Margin="0,0,6,0" Click="OnUndoClick" />
+                    <Button x:Name="ToolbarApplyBtn" Content="✅ 適用 (0)" Style="{StaticResource AccentOrangeButtonStyle}" Padding="12,5" Click="OnApplyClick" />
                 </StackPanel>
             </DockPanel>
         </Border>
@@ -40,7 +40,7 @@
         <!-- Main Split Workspace -->
         <Grid>
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="310" />
+                <ColumnDefinition Width="270" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
@@ -102,10 +102,10 @@
             </Border>
 
             <!-- Right Detail Content -->
-            <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" Padding="20">
+            <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" Padding="14">
                 <StackPanel MaxWidth="1120">
                     <!-- Safety Banner -->
-                    <Border Background="#EFF6FF" BorderBrush="#BFDBFE" BorderThickness="1" CornerRadius="12" Padding="14,11" Margin="0,0,0,14">
+                    <Border Background="#EFF6FF" BorderBrush="#BFDBFE" BorderThickness="1" CornerRadius="10" Padding="12,8" Margin="0,0,0,10">
                         <DockPanel>
                             <Border x:Name="PendingPillBadge" DockPanel.Dock="Right" Visibility="Collapsed" Background="#FFEDD5" BorderBrush="#FB923C" BorderThickness="1" CornerRadius="12" Padding="10,4" VerticalAlignment="Center">
                                 <TextBlock x:Name="PendingPillText" FontSize="12" FontWeight="Bold" Foreground="#C2410C" />
@@ -132,7 +132,7 @@
                     <!-- Selected Disk Workspace -->
                     <StackPanel x:Name="DiskWorkspacePanel">
                         <!-- Disk Header Card -->
-                        <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,14">
+                        <Border Style="{StaticResource CardBorderStyle}" Padding="14,10" Margin="0,0,0,10">
                             <DockPanel>
                                 <Button x:Name="DriveOpsButton" DockPanel.Dock="Right" Content="⚙️ ドライブ操作 ▾" Style="{StaticResource SubtleButtonStyle}" VerticalAlignment="Center" Click="OnDriveOpsClick">
                                     <Button.ContextMenu>
@@ -169,15 +169,15 @@
                         </Border>
 
                         <!-- Visual Partition Bar + Table Card -->
-                        <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,14">
+                        <Border Style="{StaticResource CardBorderStyle}" Padding="14,12" Margin="0,0,0,10">
                             <StackPanel>
-                                <DockPanel Margin="0,0,0,10">
-                                    <TextBlock DockPanel.Dock="Left" Text="ディスクレイアウト（変更後プレビュー）" FontSize="15" FontWeight="Bold" />
+                                <DockPanel Margin="0,0,0,8">
+                                    <TextBlock DockPanel.Dock="Left" Text="ディスクレイアウト（変更後プレビュー）" FontSize="14" FontWeight="Bold" />
                                     <TextBlock DockPanel.Dock="Right" Text="クリックでパーティションや空き領域を選択できます" FontSize="11.5" Foreground="{StaticResource SecondaryTextBrush}" VerticalAlignment="Center" />
                                 </DockPanel>
 
                                 <!-- Proportional Partition Bar -->
-                                <Grid x:Name="PartitionBarGrid" Height="86" Margin="0,0,0,12" />
+                                <Grid x:Name="PartitionBarGrid" Height="74" Margin="0,0,0,10" />
 
                                 <!-- Partition Detail Table -->
                                 <ItemsControl x:Name="PartitionTableList" />
@@ -185,7 +185,7 @@
                         </Border>
 
                         <!-- Action Menu Card -->
-                        <Border Style="{StaticResource CardBorderStyle}">
+                        <Border Style="{StaticResource CardBorderStyle}" Padding="14,12">
                             <StackPanel>
                                 <DockPanel Margin="0,0,0,10">
                                     <TextBlock DockPanel.Dock="Left" Text="かんたん操作メニュー" FontSize="15" FontWeight="Bold" />

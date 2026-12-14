@@ -17,7 +17,7 @@
         </StackPanel>
 
         <Border Style="{StaticResource CardBorderStyle}" Padding="10" Margin="0,0,0,12">
-            <ListBox x:Name="OpsListBox" Height="170" BorderThickness="0" Background="Transparent" HorizontalContentAlignment="Stretch">
+            <ListBox x:Name="OpsListBox" Height="130" BorderThickness="0" Background="Transparent" HorizontalContentAlignment="Stretch">
                 <ListBox.ItemTemplate>
                     <DataTemplate>
                         <Border Background="#FFF7ED" BorderBrush="#FDBA74" BorderThickness="1" CornerRadius="8" Padding="10,7" Margin="0,0,0,6">
@@ -37,7 +37,7 @@
         <Border x:Name="LogSection" Visibility="Collapsed" Style="{StaticResource CardBorderStyle}" Padding="10" Margin="0,0,0,12">
             <StackPanel>
                 <TextBlock Text="実行ログ" FontWeight="Bold" FontSize="12.5" Margin="0,0,0,6" />
-                <ListBox x:Name="LogListBox" Height="110" BorderThickness="0" Background="#0F172A" Foreground="#E2E8F0" FontFamily="Consolas" FontSize="11.5">
+                <ListBox x:Name="LogListBox" Height="85" BorderThickness="0" Background="#0F172A" Foreground="#E2E8F0" FontFamily="Consolas" FontSize="11.5">
                     <ListBox.ItemTemplate>
                         <DataTemplate>
                             <TextBlock Text="{Binding FormattedLine}" TextWrapping="Wrap" />

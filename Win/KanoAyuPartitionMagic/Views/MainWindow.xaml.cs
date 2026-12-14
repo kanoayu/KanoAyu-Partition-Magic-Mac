@@ -14,6 +14,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        FitToWorkArea();
         DiskListBox.ItemsSource = _vm.Disks;
         PendingQueueList.ItemsSource = _vm.PendingOperations;
 
@@ -29,16 +30,34 @@ public partial class MainWindow : Window
         };
     }
 
+    private void FitToWorkArea()
+    {
+        Rect work = SystemParameters.WorkArea;
+        if (work.Width <= 0 || work.Height <= 0)
+        {
+            return;
+        }
+
+        double maxW = Math.Max(MinWidth, work.Width - 24);
+        double maxH = Math.Max(MinHeight, work.Height - 24);
+        Width = Math.Min(maxW, Math.Clamp(Math.Round(work.Width * 0.90), MinWidth, 1360));
+        Height = Math.Min(maxH, Math.Clamp(Math.Round(work.Height * 0.90), MinHeight, 840));
+        Left = work.Left + Math.Max(0, Math.Round((work.Width - Width) / 2.0));
+        Top = work.Top + Math.Max(0, Math.Round((work.Height - Height) / 2.0));
+    }
+
     private void UpdatePrivilegeBadge()
     {
-        PrivilegeText.Text = _vm.PrivilegeBadgeText;
+        PrivilegeBadge.ToolTip = _vm.PrivilegeBadgeText;
         if (_vm.IsElevated)
         {
+            PrivilegeText.Text = "🛡️ 管理者";
             PrivilegeBadge.Background = new SolidColorBrush(Color.FromRgb(0xDC, 0xFC, 0xE7));
             PrivilegeText.Foreground = new SolidColorBrush(Color.FromRgb(0x16, 0x65, 0x34));
             return;
         }
 
+        PrivilegeText.Text = "🔒 標準権限";
         PrivilegeBadge.Background = new SolidColorBrush(Color.FromRgb(0xFF, 0xED, 0xD5));
         PrivilegeText.Foreground = new SolidColorBrush(Color.FromRgb(0x9A, 0x34, 0x12));
     }
